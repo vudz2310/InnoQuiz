@@ -25,9 +25,11 @@ import {
   Square,
   Sparkles,
   Eye,
+  Zap,
 } from "lucide-react";
 import { ImportClassesExcelModal } from "../components/ImportClassesExcelModal";
 import { CohortManagementModal } from "../components/CohortManagementModal";
+import { QuickCreateClassesModal } from "../components/QuickCreateClassesModal";
 import { Pagination } from "../../../components/ui/pagination";
 import { SearchableSelect } from "../../../components/ui/searchable-select";
 
@@ -102,6 +104,7 @@ export const ClassesManagementPage: React.FC = () => {
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isQuickCreateModalOpen, setIsQuickCreateModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isCohortModalOpen, setIsCohortModalOpen] = useState(false);
   const [selectedCohortForModal, setSelectedCohortForModal] = useState<string | undefined>(undefined);
@@ -381,6 +384,16 @@ export const ClassesManagementPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          {/* Nút Tạo lớp nhanh */}
+          <button
+            type="button"
+            onClick={() => setIsQuickCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs shadow-purple-500/20 transition-all cursor-pointer"
+          >
+            <Zap className="w-4 h-4 fill-current" />
+            Tạo lớp nhanh
+          </button>
+
           {/* Nút Quản lý theo Khóa */}
           <button
             type="button"
@@ -1145,6 +1158,17 @@ export const ClassesManagementPage: React.FC = () => {
         existingClasses={classes}
         initialCohort={selectedCohortForModal}
       />
+
+      {/* Modal Tạo Lớp Nhanh Hàng Loạt */}
+      {isQuickCreateModalOpen && (
+        <QuickCreateClassesModal
+          isOpen={isQuickCreateModalOpen}
+          onClose={() => setIsQuickCreateModalOpen(false)}
+          onSuccess={loadData}
+          majors={majors}
+          existingClasses={classes}
+        />
+      )}
     </div>
   );
 };
