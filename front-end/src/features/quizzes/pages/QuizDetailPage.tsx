@@ -97,7 +97,17 @@ const QuizDetailPage: React.FC = () => {
     }
   };
 
-  const questionCount = quiz?._count?.questions ?? quiz?.questions?.length ?? 0;
+  const questionCount =
+    typeof quiz?._count?.questions === "number"
+      ? quiz._count.questions
+      : Array.isArray(quiz?.questions)
+      ? quiz.questions.length
+      : Array.isArray(quiz?.sections)
+      ? quiz.sections.reduce(
+          (sum, s) => sum + (Array.isArray(s.questions) ? s.questions.length : 0),
+          0
+        )
+      : 0;
 
   const filteredQuestions = useMemo(() => {
     if (!quiz?.questions) return [];

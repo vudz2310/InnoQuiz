@@ -23,6 +23,7 @@ import {
   LayoutGrid,
   List,
   GraduationCap,
+  Users,
 } from "lucide-react";
 
 type TabFilter = "ALL" | "PUBLISHED" | "DRAFT";
@@ -382,7 +383,19 @@ export const MyQuizzesPage: React.FC = () => {
                 const isPublished = quiz.status === "PUBLISHED";
                 const isActionLoading = actionLoadingId === quiz.id;
                 const questionCount =
-                  quiz._count?.questions ?? quiz.questions?.length ?? 0;
+                  typeof quiz._count?.questions === "number"
+                    ? quiz._count.questions
+                    : Array.isArray(quiz.questions)
+                    ? quiz.questions.length
+                    : Array.isArray(quiz.sections)
+                    ? quiz.sections.reduce(
+                        (sum, s) =>
+                          sum + (Array.isArray(s.questions) ? s.questions.length : 0),
+                        0
+                      )
+                    : 0;
+                const attemptsCount =
+                  typeof quiz._count?.attempts === "number" ? quiz._count.attempts : 0;
 
                 const formattedCover = getMediaUrl(quiz.coverUrl);
                 const hasCover = Boolean(
@@ -467,6 +480,11 @@ export const MyQuizzesPage: React.FC = () => {
                               ?
                             </span>
                             <span>{questionCount} câu hỏi</span>
+                          </div>
+
+                          <div className="flex items-center gap-1 text-sky-600 dark:text-sky-400 font-medium">
+                            <Users className="w-3.5 h-3.5 text-sky-500" />
+                            <span>{attemptsCount} lượt</span>
                           </div>
 
                           <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
@@ -611,7 +629,23 @@ export const MyQuizzesPage: React.FC = () => {
                         </h3>
 
                         <div className="flex items-center gap-3 text-xs text-slate-500">
-                          <span>{quiz._count?.questions ?? 0} câu hỏi</span>
+                          <span>
+                            {typeof quiz._count?.questions === "number"
+                              ? quiz._count.questions
+                              : Array.isArray(quiz.questions)
+                              ? quiz.questions.length
+                              : Array.isArray(quiz.sections)
+                              ? quiz.sections.reduce(
+                                  (sum, s) =>
+                                    sum +
+                                    (Array.isArray(s.questions)
+                                      ? s.questions.length
+                                      : 0),
+                                  0,
+                                )
+                              : 0}{" "}
+                            câu hỏi
+                          </span>
                           <span>•</span>
                           <span>
                             {quiz.timeLimit

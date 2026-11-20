@@ -19,7 +19,20 @@ export const QuizCard: React.FC<QuizCardProps> = ({ quiz }) => {
     navigate(`/quiz/${quiz.id}`);
   };
 
-  const questionCount = quiz._count?.questions ?? quiz.questions?.length ?? 0;
+  const questionCount =
+    typeof quiz._count?.questions === "number"
+      ? quiz._count.questions
+      : Array.isArray(quiz.questions)
+      ? quiz.questions.length
+      : Array.isArray(quiz.sections)
+      ? quiz.sections.reduce(
+          (sum, s) => sum + (Array.isArray(s.questions) ? s.questions.length : 0),
+          0
+        )
+      : 0;
+
+  const attemptsCount =
+    typeof quiz._count?.attempts === "number" ? quiz._count.attempts : 0;
   const createdAtFormatted = quiz.createdAt
     ? new Date(quiz.createdAt).toLocaleDateString("vi-VN", {
         day: "2-digit",
@@ -95,7 +108,7 @@ export const QuizCard: React.FC<QuizCardProps> = ({ quiz }) => {
             {/* Participants count with blue icon */}
             <div className="flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
               <Users className="w-3.5 h-3.5 text-sky-500" />
-              <span>{quiz._count?.attempts ?? 12} lượt</span>
+              <span>{attemptsCount} lượt</span>
             </div>
           </div>
 

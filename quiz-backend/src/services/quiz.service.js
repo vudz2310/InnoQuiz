@@ -85,6 +85,7 @@ export const quizService = {
           _count: {
             select: {
               questions: true,
+              attempts: true,
             },
           },
         },
@@ -148,6 +149,7 @@ export const quizService = {
           _count: {
             select: {
               questions: true,
+              attempts: true,
             },
           },
         },
@@ -232,6 +234,12 @@ export const quizService = {
               include: { media: { orderBy: { order: "asc" } } },
             },
             media: { orderBy: { order: "asc" } },
+          },
+        },
+        _count: {
+          select: {
+            questions: true,
+            attempts: true,
           },
         },
       },
@@ -885,7 +893,7 @@ export const quizService = {
       include: {
         category: true,
         _count: {
-          select: { questions: true },
+          select: { questions: true, attempts: true },
         },
       },
     });
