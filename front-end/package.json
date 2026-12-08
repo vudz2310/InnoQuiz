@@ -11,7 +11,7 @@
     "test:converter": "node scripts/converter-golden.test.mjs",
     "test:unit": "node scripts/converter-unit.test.mjs",
     "test:pet": "node scripts/pet-progress.test.mjs && node scripts/floating-pet.test.mjs",
-    "test:web": "node scripts/activity-session.test.mjs && node scripts/quiz-discovery.test.mjs && node scripts/room-sharing.test.mjs && node scripts/searchable-select.test.mjs && node scripts/room-qr.test.mjs"
+    "test:web": "node scripts/activity-session.test.mjs && node scripts/quiz-discovery.test.mjs && node scripts/room-sharing.test.mjs && node scripts/searchable-select.test.mjs && node scripts/room-qr.test.mjs && node scripts/deployment-routes.test.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",

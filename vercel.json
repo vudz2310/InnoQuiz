@@ -3,7 +3,10 @@
   "services": {
     "front-end": {
       "root": "front-end",
-      "framework": "vite"
+      "framework": "vite",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
     },
     "quiz-backend": {
       "root": "quiz-backend",
