@@ -21,7 +21,11 @@ npx prisma migrate deploy
 npm run db:generate
 ```
 
-Kiểm tra `DATABASE_URL` trỏ đúng môi trường dự định trước khi chạy. Lệnh migrate deploy áp dụng mọi migration còn thiếu, không riêng pet; cần kiểm tra lịch sử migration của môi trường. Phiên làm việc này chưa áp dụng migration vào schema ứng dụng thật và chưa triển khai website.
+Kiểm tra `DATABASE_URL` trỏ đúng môi trường dự định trước khi chạy. Lệnh migrate deploy áp dụng mọi migration còn thiếu, không riêng pet; cần kiểm tra lịch sử migration của môi trường. Chưa triển khai website lên production.
+
+Khi sửa lỗi local ngày 08/12/2026, cơ sở dữ liệu cấu hình `BUILD_MODE=development` đã có các bảng ứng dụng nhưng không có lịch sử `_prisma_migrations`. Vì vậy chỉ SQL bổ sung pet đã được áp dụng trong một transaction, không chạy lại các migration khởi tạo. Cần baseline lịch sử hiện có trước khi dùng `migrate deploy` trên cơ sở dữ liệu này.
+
+Khi chạy local, `.env.development` dùng `VITE_BASE_URL=/v1`; Vite chuyển `/v1` sang `http://127.0.0.1:3200`. Cấu hình này ngăn web local vô tình gọi API Vercel chưa có tính năng mới. `.env.development` là cấu hình riêng máy, không commit; cấu hình build production vẫn lấy biến môi trường triển khai.
 
 Backend cung cấp `/v1/pets/me`, `/v1/pets/adopt`, `/v1/pets/active`, `/v1/pets/leaderboard` (cùng alias `/api/v1`); yêu cầu token hiện có. Không có API cho client tự cộng XP.
 
