@@ -1,0 +1,119 @@
+{
+  "installedAt": "2026-12-08",
+  "scope": "project",
+  "directory": ".agents/skills",
+  "sources": [
+    {
+      "order": 1,
+      "repo": "https://github.com/addyosmani/agent-skills",
+      "branch": "main",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "skills": [
+        "accessibility-engineering",
+        "api-and-interface-design",
+        "browser-testing-with-devtools",
+        "ci-cd-and-automation",
+        "code-review-and-quality",
+        "code-simplification",
+        "constraint-driven-development",
+        "context-engineering",
+        "debugging-and-error-recovery",
+        "deprecation-and-migration",
+        "documentation-and-adrs",
+        "doubt-driven-development",
+        "frontend-ui-engineering",
+        "git-workflow-and-versioning",
+        "idea-refine",
+        "incremental-implementation",
+        "interview-me",
+        "observability-and-instrumentation",
+        "performance-optimization",
+        "planning-and-task-breakdown",
+        "security-and-hardening",
+        "shipping-and-launch",
+        "source-driven-development",
+        "spec-driven-development",
+        "test-driven-development",
+        "using-agent-skills"
+      ]
+    },
+    {
+      "order": 2,
+      "repo": "https://github.com/obra/superpowers",
+      "branch": "main",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "skills": [
+        "brainstorming",
+        "diagnosing-superpowers",
+        "dispatching-parallel-agents",
+        "executing-plans",
+        "finishing-a-development-branch",
+        "receiving-code-review",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "systematic-debugging",
+        "superpowers-test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans",
+        "writing-skills"
+      ]
+    },
+    {
+      "order": 3,
+      "repo": "https://github.com/pbakaus/impeccable",
+      "branch": "main",
+      "commit": "9a3b10596d595ec7e97064f0d439b7bc4576c366",
+      "skills": [
+        "impeccable"
+      ]
+    },
+    {
+      "order": 4,
+      "repo": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "branch": "main",
+      "commit": "ad81b313fe9708039bde40a286605540bab736e9",
+      "skills": [
+        "ui-ux-pro-max",
+        "banner-design",
+        "brand",
+        "design-system",
+        "design",
+        "slides",
+        "ui-styling"
+      ]
+    },
+    {
+      "order": 5,
+      "repo": "https://github.com/DietrichGebert/ponytail",
+      "branch": "main",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "skills": [
+        "ponytail-audit",
+        "ponytail-debt",
+        "ponytail-gain",
+        "ponytail-help",
+        "ponytail-review",
+        "ponytail"
+      ]
+    },
+    {
+      "order": 6,
+      "repo": "https://github.com/Graphify-Labs/graphify",
+      "branch": "v8",
+      "commit": "b2d70c5cfb1c125f26d323da933844a23802487d",
+      "skills": [
+        "graphify"
+      ]
+    }
+  ],
+  "adaptations": [
+    "Superpowers TDD name and qualified references renamed to superpowers-test-driven-development to avoid collision with agent-skills.",
+    "Graphify uses graphify/skill-codex.md and graphify/skills/codex/references from the same pinned commit."
+  ],
+  "runtime": {
+    "graphifyy": "0.9.128",
+    "impeccable": "4.13.1"
+  }
+}
