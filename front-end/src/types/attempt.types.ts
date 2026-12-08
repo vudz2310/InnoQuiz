@@ -83,6 +83,7 @@ export interface StartAttemptResponse {
 }
 
 export interface SaveAnswerResponse {
+  petXpEarned?: number;
   success: boolean;
   questionId: string;
   answerId: string | null;
@@ -114,6 +115,8 @@ export interface QuestionResult {
 }
 
 export interface AttemptResult {
+  petXpEarned?: number;
+  petId?: string | null;
   sessionId: string;
   attemptId: string;
   quizId: string;

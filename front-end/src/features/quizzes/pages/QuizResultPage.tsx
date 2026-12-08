@@ -19,6 +19,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { QuestionContentRenderer } from "../../../components/common/QuestionContentRenderer";
+import StudyPetCard from "../../pet/StudyPetCard";
+import { refreshPets } from "../../pet/petProgress";
 
 
 const ScoreMeter: React.FC<{ score: number; score10?: number }> = ({ score, score10 }) => {
@@ -208,6 +210,10 @@ const QuizResultPage: React.FC = () => {
   const [practicingWrong, setPracticingWrong] = useState(false);
 
   useEffect(() => {
+    if (result) refreshPets();
+  }, [result]);
+
+  useEffect(() => {
     if (result || !attemptId) return;
     attemptApi
       .getResult(attemptId)
@@ -272,6 +278,7 @@ const QuizResultPage: React.FC = () => {
   return (
     <DashboardLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+        <StudyPetCard completed sessionPetId={result.petId} earnedXp={result.petXpEarned ?? 0} legacy={['PRACTICE', 'MOCK_EXAM'].includes(result.mode) && !result.petId} />
         {/* Result Hero Card */}
         <div className="bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs mb-8">
           <div

@@ -30,6 +30,7 @@ import {
   ChevronRight,
   ShieldCheck,
   School,
+  PawPrint,
 } from "lucide-react";
 import logo from "../../../assets/images/logo_quiz.png";
 
@@ -305,6 +306,10 @@ export const Sidebar: React.FC = () => {
 
           {/* NHÓM 3: HỌC TẬP */}
           <div className="space-y-1">
+            <NavLink to="/pets" onClick={closeMobile} className={navLinkClass} title="Pet của tôi">
+              <PawPrint className="w-4.5 h-4.5 shrink-0" />
+              {!isCollapsed && <span>Pet của tôi</span>}
+            </NavLink>
             {!isCollapsed && (
               <span className="block px-3 mb-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                 Học tập

@@ -33,4 +33,7 @@ model User {
   securityEvents    SecurityEvent[]
   sessions          UserSession[]
   securityAlerts    SecurityAlert[]
+  pets              UserPet[] @relation("OwnedPets")
+  activePetId       String?
+  activePet         UserPet? @relation("ActivePet", fields: [activePetId], references: [id], onDelete: SetNull)
 }

@@ -26,6 +26,7 @@ model Question {
   updatedAt DateTime @default(now()) @updatedAt
 
   userAnswers UserAnswer[]
+  petRewards PetReward[]
 
   @@index([quizId])
   @@index([sectionId])

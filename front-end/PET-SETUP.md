@@ -1,0 +1,51 @@
+# Pet học tập — feature/pet
+
+Trang `/pets` dành cho tài khoản đã đăng nhập, truy cập qua mục **Pet của tôi**. Sáu loài Cú/Mèo/Cáo/Thỏ/Gấu/Rồng giữ tiến độ riêng. Trang chủ giới thiệu pet; trang kết quả hiển thị đúng pet đã gắn với phiên học, kể cả khi đã chọn pet khác.
+
+## Quy tắc
+
+- Đúng một câu trong PRACTICE hoặc MOCK_EXAM được 10 XP cho pet gắn với phiên lúc bắt đầu. Mỗi cặp phiên/câu hỏi chỉ nhận một lần, kể cả gửi lại hay nộp đồng thời.
+- Ôn tập cộng khi đáp án đúng được lưu. Thi thử cộng khi nộp; không trả thông tin XP hoặc đúng/sai trước khi nộp.
+- Cấp 1/2/3/4 bắt đầu ở 0/100/300/700 XP, lần lượt thêm khăn/kính/mũ.
+- Mỗi tài khoản tự có Cú mặc định. Đón và chọn pet khác miễn phí, không mất tiến độ. Tổng XP của tất cả pet quyết định bảng xếp hạng; bằng XP cùng hạng, thứ tự ổn định và có phân trang.
+- TEST/ASSIGNMENT/FLASHCARD không nhận XP. Phiên cũ chưa gắn pet và dữ liệu localStorage cũ không được cộng hồi tố. Phiên quá thời hạn cộng 15 giây dung sai bị từ chối và chuyển EXPIRED.
+- Chưa có hạn mức học hằng ngày hoặc hệ thống chống cày qua nhiều phiên mới. Bảng xếp hạng dành cho động lực học tập, không dùng làm kết quả đánh giá chính thức.
+
+## Cập nhật cơ sở dữ liệu trước khi chạy ứng dụng
+
+Migration bổ sung: `quiz-backend/src/prisma/migrations/20261208040000_study_pets/migration.sql`.
+
+```powershell
+cd quiz-backend
+npx prisma migrate deploy
+npm run db:generate
+```
+
+Kiểm tra `DATABASE_URL` trỏ đúng môi trường dự định trước khi chạy. Lệnh migrate deploy áp dụng mọi migration còn thiếu, không riêng pet; cần kiểm tra lịch sử migration của môi trường. Phiên làm việc này chưa áp dụng migration vào schema ứng dụng thật và chưa triển khai website.
+
+Backend cung cấp `/v1/pets/me`, `/v1/pets/adopt`, `/v1/pets/active`, `/v1/pets/leaderboard` (cùng alias `/api/v1`); yêu cầu token hiện có. Không có API cho client tự cộng XP.
+
+## Kiểm tra đã thực hiện
+
+```powershell
+cd quiz-backend
+node --test tests/pet.test.js
+$env:PET_TEST_USE_CONFIG='1'
+node --test tests/pet.test.js tests/pet.integration.test.js
+npx prisma validate
+```
+
+Kiểm tra tích hợp tạo schema tên ngẫu nhiên `pet_test_...`, kiểm tra ghi/xếp hạng/đồng thời rồi xóa đúng schema đã tạo trong `finally`; không ghi dữ liệu thử vào `public`. Cần tài khoản cơ sở dữ liệu có quyền tạo schema. Không đặt `PET_TEST_USE_CONFIG` nếu chỉ muốn chạy kiểm tra không dùng database.
+
+```powershell
+cd front-end
+npm run build
+npx eslint src/features/pet src/services/api/Pet.api.ts src/features/quizzes/pages/QuizResultPage.tsx
+node scripts/pet-progress.test.mjs
+```
+
+Đã chạy 12 kiểm tra backend thành công; build, lint tập trung và kiểm tra tiến độ frontend thành công. Trình duyệt desktop và 390px đã xác minh nhận/chọn pet, xem trước mô hình, bảng xếp hạng, ôn tập đúng nhận 10 XP, nộp bài, tải lại không cộng trùng, và trang kết quả giữ đúng pet sau khi đổi bạn đồng hành. Dùng tài khoản và schema thử riêng.
+
+`quiz-backend/tests/pet-preview.mjs` là máy chủ thử thủ công trên loopback 3219, tạo dữ liệu giả trong schema riêng; lệnh POST `/__cleanup` trên máy chủ thử đóng máy chủ và xóa schema đó. Để thử frontend với nó, dùng Vite proxy tạm tới 3219; không đưa proxy thử vào cấu hình ứng dụng chính.
+
+Three.js nạp riêng cho pet 3D. Các thẻ bộ sưu tập dùng SVG nhẹ; không tạo sáu renderer đồng thời. Có fallback khi WebGL không hoạt động, giảm chuyển động và nút chơi bằng bàn phím.

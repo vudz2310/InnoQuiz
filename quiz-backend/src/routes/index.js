@@ -12,6 +12,7 @@ import { majorRoute } from "./major.route.js";
 import { adminRoute } from "./admin.route.js";
 import { teacherRoute } from "./teacher.route.js";
 import { securityRoute } from "./security.route.js";
+import { petRoute } from "./pet.route.js";
 
 const Router = express.Router();
 Router.use("/auth", authRoute);
@@ -23,6 +24,7 @@ Router.use("/questions", questionRoute);
 Router.use("/upload", uploadRoute);
 Router.use("/attempts", attemptRoute);
 Router.use("/exam-sessions", examSessionRoute);
+Router.use("/pets", petRoute);
 Router.use("/majors", majorRoute);
 Router.use("/admin/security", securityRoute);
 Router.use("/admin", adminRoute);

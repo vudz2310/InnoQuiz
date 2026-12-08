@@ -15,6 +15,7 @@ import QuizListPage from "../features/quizzes/pages/QuizListPage";
 import QuizDetailPage from "../features/quizzes/pages/QuizDetailPage";
 import QuizTakingPage from "../features/quizzes/pages/QuizTakingPage";
 import QuizResultPage from "../features/quizzes/pages/QuizResultPage";
+import PetsPage from "../features/pet/PetsPage";
 import CreateQuizPage from "../features/quiz-builder/pages/CreateQuizPage";
 import EditQuizPage from "../features/quiz-builder/pages/EditQuizPage";
 import MyQuizzesPage from "../features/quizzes/pages/MyQuizzesPage";
@@ -106,6 +107,7 @@ const HomeRoute = () => {
 };
 
 const router = createBrowserRouter([
+  { path: "/pets", element: <PrivateRoute><PetsPage /></PrivateRoute> },
   {
     path: "/",
     element: <HomeRoute />,

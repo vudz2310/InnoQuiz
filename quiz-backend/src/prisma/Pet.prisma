@@ -1,0 +1,31 @@
+model UserPet {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation("OwnedPets", fields: [userId], references: [id], onDelete: Cascade)
+  species   String
+  xp        Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  activeFor User[]        @relation("ActivePet")
+  attempts  QuizAttempt[]
+  rewards   PetReward[]
+
+  @@unique([userId, species])
+  @@index([userId])
+}
+
+model PetReward {
+  id         String      @id @default(uuid())
+  petId      String
+  pet        UserPet     @relation(fields: [petId], references: [id], onDelete: Cascade)
+  attemptId  String
+  attempt    QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  xp         Int
+  createdAt  DateTime    @default(now())
+
+  @@unique([attemptId, questionId])
+  @@index([petId])
+}

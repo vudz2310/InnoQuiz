@@ -31,6 +31,7 @@ import { useNotification } from "../../../components/Notification";
 import { getErrorMessage } from "../../../utils/errorMessage";
 import { getMediaUrl } from "../../../utils/media";
 import { LazyImage } from "../../../components/ui/LazyImage";
+import { refreshPets } from "../../pet/petProgress";
 
 export const QuizTakingPage: React.FC = () => {
   const { id: quizId, attemptId: routeAttemptId } = useParams<{
@@ -64,6 +65,8 @@ export const QuizTakingPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [isMobilePaletteOpen, setIsMobilePaletteOpen] = useState(false);
+  const [petXp, setPetXp] = useState(0);
+  const [saveError, setSaveError] = useState<{ questionId: string; answerId: string } | null>(null);
 
   const sessionId = attempt?.sessionId || attempt?.attemptId || routeAttemptId;
 
@@ -274,6 +277,11 @@ export const QuizTakingPage: React.FC = () => {
           answerId,
           selectedAnswerIds: [answerId],
         });
+        setSaveError(previous => previous?.questionId === questionId ? null : previous);
+        if (res.petXpEarned) {
+          setPetXp(xp => xp + res.petXpEarned!);
+          refreshPets();
+        }
 
         // If Practice mode with immediate feedback
         if (res.isCorrect !== undefined) {
@@ -289,6 +297,7 @@ export const QuizTakingPage: React.FC = () => {
         }
       } catch (err: unknown) {
         console.error("Auto save answer error:", err);
+        setSaveError({ questionId, answerId });
       }
     }
   };
@@ -515,6 +524,8 @@ export const QuizTakingPage: React.FC = () => {
 
       {/* ===== MAIN CONTENT ===== */}
       <div className="flex-1 max-w-5xl mx-auto w-full px-4 py-6 flex flex-col lg:flex-row gap-6">
+        {saveError && <div role="alert" className="fixed bottom-24 left-4 right-4 z-30 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 sm:left-auto sm:max-w-sm"><p>Chưa lưu được đáp án. XP chỉ được ghi nhận sau khi lưu thành công.</p><button type="button" className="mt-2 min-h-11 font-bold underline" onClick={() => handleSelectAnswer(saveError.questionId, saveError.answerId)}>Thử lưu lại</button></div>}
+        {petXp > 0 && <p role="status" className="fixed bottom-24 right-4 z-20 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-lg pointer-events-none">Pet đã nhận +{petXp} XP trong phiên này</p>}
         {/* Left Question Card */}
         <div className="flex-1">
           <div className="bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
