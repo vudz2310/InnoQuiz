@@ -38,7 +38,7 @@ const Header: React.FC = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/quiz?search=${encodeURIComponent(searchQuery.trim())}`);
+      navigate(`/explore?search=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -89,6 +89,7 @@ const Header: React.FC = () => {
         </div>
         <input
           type="text"
+          aria-label="Tìm môn học, đề thi"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Tìm môn học, đề thi..."

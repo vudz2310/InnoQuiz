@@ -106,6 +106,7 @@ export const adminNavigation: SidebarConfig = {
     {
       label: "Báo cáo & Hệ thống",
       items: [
+        { label: "Yêu cầu hỗ trợ", path: "/admin/support", icon: HelpCircle },
         { label: "Báo cáo tổng quan", path: "/admin/reports", icon: BarChart3 },
         {
           label: "Bảo mật & Giám sát",
@@ -143,4 +144,5 @@ export const adminBreadcrumbs: BreadcrumbMap = {
   security: "Bảo mật & Giám sát",
   "audit-log": "Nhật ký hoạt động",
   settings: "Cấu hình chung",
+  support: "Yêu cầu hỗ trợ",
 };

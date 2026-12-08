@@ -1,4 +1,4 @@
-import { publicApi, privateApi } from "../../utils/axiosInstance";
+import { privateApi } from "../../utils/axiosInstance";
 import type {
   Quiz,
   QuizListParams,
@@ -10,7 +10,7 @@ import type {
 export const quizApi = {
   // 1. Lấy danh sách đề thi công khai
   async getQuizzes(params: QuizListParams = {}): Promise<QuizListResponse> {
-    const response = await publicApi.get("/quizzes", { params });
+    const response = await privateApi.get("/quizzes", { params });
     return response.data?.data;
   },
 

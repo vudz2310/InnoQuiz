@@ -63,6 +63,7 @@ export interface AttemptQuestion {
 }
 
 export interface StartAttemptResponse {
+  activityId?: string | null;
   sessionId: string;
   attemptId: string;
   quizId: string;
@@ -116,6 +117,10 @@ export interface QuestionResult {
 }
 
 export interface AttemptResult {
+  resultsReleased?: boolean;
+  activityId?: string | null;
+  answersReleased?: boolean;
+  showAnswersAt?: string | null;
   petXpEarned?: number;
   petId?: string | null;
   sessionId: string;
@@ -143,6 +148,7 @@ export interface AttemptResult {
 }
 
 export interface HistoryItem {
+  resultsReleased?: boolean;
   id: string;
   quizId: string;
   mode?: ExamMode;

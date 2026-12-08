@@ -1,8 +1,18 @@
+import { studentResult } from "../domain/result-publication.js";
+import { Prisma } from "@prisma/client";
+import { databaseSchema } from "../config/DB.js";
 import { prisma as defaultPrisma } from "../config/DB.js";
 import { StatusCodes } from "http-status-codes";
 import ApiError from "../utils/ApiError.js";
 import { ensureActivePet } from "./pet.service.js";
 import { awardPetXp } from "./pet-rewards.js";
+import { assertActivityOpen, activityResultVisible, assertActivityMembership } from "../domain/activities.js";
+
+// A hidden activity result must also remain hidden in the wrong-answer bank.
+const releasedAttempt = () => ({ OR: [
+  { activityId: null },
+  { activity: { showAnswers: true, OR: [{ showAnswersAt: null }, { showAnswersAt: { lte: new Date() } }] } },
+] });
 
 async function lockAttempt(tx, userId, sessionId) {
   // An ORM no-op update obtains a row lock in the client's configured schema.
@@ -19,11 +29,26 @@ function shuffleArray(array) {
   return arr;
 }
 
-export function createAttemptService(prisma = defaultPrisma) { return {
+export function createAttemptService(prisma = defaultPrisma, schema = databaseSchema) {
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schema)) throw new Error("Invalid database schema");
+  return {
   /**
    * Start a new exam session / quiz attempt
    */
-  async startSession(userId, { quizId, mode = "MOCK_EXAM", config = {}, source = null }) {
+  async startSession(userId, { quizId, mode = "MOCK_EXAM", config = {}, source = null, activityId = null }) {
+    let activity = null;
+    const learner = await prisma.user.findUnique({ where: { id: userId }, select: { id:true,role: true, majorId: true,classId:true } });
+    if (!learner) throw new ApiError(404, 'Không tìm thấy tài khoản');
+    if (activityId) {
+      activity = await prisma.learningActivity.findUnique({ where: { id: activityId }, include: { studyClass: { include: { members: { where: { userId }, select: { id: true } } } } } });
+      if (!activity) throw new ApiError(404, 'Không tìm thấy hoạt động');
+      assertActivityMembership(activity,{...learner,id:userId});
+      assertActivityOpen(activity);
+      quizId = activity.quizId;
+      mode = activity.mode;
+      source = null;
+      config = { shuffleQuestions: true, shuffleOptions: true, showAnswerImmediately: false, showExplanation: false, duration: activity.duration ? activity.duration / 60 : undefined };
+    }
     const validModes = ["PRACTICE", "MOCK_EXAM", "TEST", "ASSIGNMENT", "FLASHCARD"];
     const sessionMode = validModes.includes(mode) ? mode : "MOCK_EXAM";
     const isWrongSource = source === "WRONG_ANSWERS" || config?.source === "WRONG_ANSWERS";
@@ -34,7 +59,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     if (!targetQuizId && isWrongSource) {
       const latestWrong = await prisma.userAnswer.findFirst({
         where: {
-          attempt: { userId },
+          attempt: { userId, ...releasedAttempt() },
           isCorrect: false,
         },
         orderBy: { createdAt: "desc" },
@@ -55,6 +80,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     const quiz = await prisma.quiz.findUnique({
       where: { id: targetQuizId },
       include: {
+        quizMajors: { select: { majorId: true } },
         category: true,
         author: { select: { id: true, name: true, email: true, avatar: true } },
         sections: {
@@ -76,9 +102,10 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     });
 
     if (!quiz) throw new ApiError(StatusCodes.NOT_FOUND, "Không tìm thấy bài thi");
-    if (quiz.status !== "PUBLISHED" && quiz.authorId !== userId) {
+    if (quiz.status !== "PUBLISHED" && quiz.authorId !== userId && !activity && learner.role !== 'ADMIN') {
       throw new ApiError(StatusCodes.FORBIDDEN, "Bài thi này chưa được xuất bản");
     }
+    if (!activity && quiz.majorScope === 'SPECIFIC_MAJORS' && !['ADMIN','TEACHER'].includes(learner.role) && quiz.authorId !== userId && !quiz.quizMajors.some(item => item.majorId === learner.majorId)) throw new ApiError(403, 'Đề thi không thuộc ngành học của bạn');
     if (!quiz.questions || quiz.questions.length === 0) {
       throw new ApiError(StatusCodes.BAD_REQUEST, "Bài thi không có câu hỏi nào");
     }
@@ -86,7 +113,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     const now = new Date();
 
     // 2. Mode-specific constraints check
-    if (sessionMode === "TEST") {
+    if (sessionMode === "TEST" && !activity) {
       if (quiz.startAt && now < new Date(quiz.startAt)) {
         throw new ApiError(
           StatusCodes.FORBIDDEN,
@@ -101,7 +128,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
       }
     }
 
-    if (sessionMode === "ASSIGNMENT") {
+    if (sessionMode === "ASSIGNMENT" && !activity) {
       if (quiz.dueAt && now > new Date(quiz.dueAt)) {
         throw new ApiError(
           StatusCodes.FORBIDDEN,
@@ -128,7 +155,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     if (isWrongSource) {
       const wrongAnswers = await prisma.userAnswer.findMany({
         where: {
-          attempt: { userId, quizId: targetQuizId },
+          attempt: { userId, quizId: targetQuizId, ...releasedAttempt() },
           isCorrect: false,
         },
         select: { questionId: true },
@@ -231,11 +258,30 @@ export function createAttemptService(prisma = defaultPrisma) { return {
 
     // 5. Create Session
     const attempt = await prisma.$transaction(async tx => {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM ${Prisma.raw(`"${schema}"."Quiz"`)} WHERE id = ${targetQuizId} FOR UPDATE`);
+      const freshQuiz = await tx.quiz.findUnique({ where: { id: targetQuizId }, select: { updatedAt: true } });
+      if (!freshQuiz || freshQuiz.updatedAt.getTime() !== quiz.updatedAt.getTime()) throw new ApiError(409, 'Đề vừa được chỉnh sửa. Vui lòng tải lại trước khi bắt đầu.');
+      await tx.user.updateMany({ where: { id: userId }, data: { id: userId } });
+      if (activity) {
+        await tx.learningActivity.updateMany({ where: { id: activity.id }, data: { id: activity.id } });
+        const current = await tx.learningActivity.findUnique({ where: { id: activity.id },include:{studyClass:{include:{members:{where:{userId},select:{id:true}}}}} });
+        const currentLearner=await tx.user.findUnique({where:{id:userId},select:{id:true,role:true,classId:true}});
+        if(!currentLearner)throw new ApiError(403,'Tài khoản không được phép truy cập');
+        assertActivityMembership(current,currentLearner);
+        assertActivityOpen(current);
+        const prior = await tx.quizAttempt.count({ where: { userId, activityId: activity.id, status: { notIn: ['ABANDONED', 'CANCELLED'] } } });
+        if (prior >= current.maxAttempts) throw new ApiError(400, 'Bạn đã hết số lần làm hoạt động này');
+        if (current.dueAt) durationSeconds = Math.min(durationSeconds ?? Infinity, Math.max(1, Math.floor((current.dueAt.getTime() - Date.now()) / 1000)));
+      } else if (sessionMode === 'ASSIGNMENT' && quiz.maxAttempts) {
+        const prior = await tx.quizAttempt.count({ where: { userId, quizId: targetQuizId, mode: 'ASSIGNMENT', status: 'COMPLETED' } });
+        if (prior >= quiz.maxAttempts) throw new ApiError(400, 'Bạn đã hết số lần làm bài tập này');
+      }
       const pet = ['PRACTICE', 'MOCK_EXAM'].includes(sessionMode) ? await ensureActivePet(tx, userId) : null;
       return tx.quizAttempt.create({
       data: {
         userId,
         petId: pet?.id ?? null,
+        activityId: activity?.id ?? null,
         quizId: targetQuizId,
         mode: sessionMode,
         config: sessionConfig,
@@ -281,6 +327,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
 
     return {
       sessionId: attempt.id,
+      activityId: attempt.activityId,
       attemptId: attempt.id,
       quizId: quiz.id,
       mode: attempt.mode,
@@ -306,6 +353,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     const attempt = await tx.quizAttempt.findUnique({
       where: { id: sessionId },
       include: {
+        activity: true,
         quiz: {
           include: {
             questions: {
@@ -320,6 +368,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     if (!attempt) throw new ApiError(StatusCodes.NOT_FOUND, "Không tìm thấy phiên làm bài");
     if (attempt.userId !== userId) throw new ApiError(StatusCodes.FORBIDDEN, "Bạn không có quyền thực hiện thao tác này");
     if (attempt.status !== "IN_PROGRESS") throw new ApiError(StatusCodes.BAD_REQUEST, "Phiên làm bài này đã kết thúc");
+    if (attempt.activity?.status === 'CLOSED') throw new ApiError(400, 'Phòng hoặc bài tập đã được đóng');
 
     // Check expiration if duration set (add 15s grace period for latency)
     if (attempt.duration && attempt.duration > 0) {
@@ -396,7 +445,10 @@ export function createAttemptService(prisma = defaultPrisma) { return {
       ...(attempt.mode === 'PRACTICE' ? { petXpEarned, petId: attempt.petId } : {}),
     };
     }, { timeout: 30000 });
-    if (response.expired) throw new ApiError(400, 'Phiên thi đã hết thời gian làm bài');
+    if (response.expired) {
+      await this.submitSession(userId, sessionId);
+      throw new ApiError(400, 'Phiên thi đã hết thời gian làm bài. Đáp án đã lưu đã được chấm.');
+    }
     return response;
   },
 
@@ -431,6 +483,8 @@ export function createAttemptService(prisma = defaultPrisma) { return {
 
     if (!attempt) throw new ApiError(StatusCodes.NOT_FOUND, "Không tìm thấy phiên làm bài");
     if (attempt.userId !== userId) throw new ApiError(StatusCodes.FORBIDDEN, "Bạn không có quyền truy cập phiên này");
+    if (attempt.status === 'COMPLETED') return this.getResult(userId, sessionId);
+    if (attempt.status === 'EXPIRED') return this.submitSession(userId, sessionId);
 
     const now = Date.now();
     let remainingSeconds = null;
@@ -483,6 +537,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
 
     return {
       sessionId: attempt.id,
+      activityId: attempt.activityId,
       attemptId: attempt.id,
       quizId: attempt.quizId,
       mode: attempt.mode,
@@ -504,12 +559,13 @@ export function createAttemptService(prisma = defaultPrisma) { return {
   /**
    * Submit exam session
    */
-  async submitSession(userId, sessionId, userAnswersList = null) {
-    const submission = await prisma.$transaction(async tx => {
+  async submitSession(userId, sessionId, userAnswersList = null, { force = false } = {}) {
+    await prisma.$transaction(async tx => {
     await lockAttempt(tx, userId, sessionId);
     const attempt = await tx.quizAttempt.findUnique({
       where: { id: sessionId },
       include: {
+        activity: true,
         quiz: {
           include: {
             questions: {
@@ -528,11 +584,8 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     if (attempt.status === "COMPLETED") {
       return;
     }
-    if (attempt.status !== 'IN_PROGRESS') throw new ApiError(400, 'Phiên làm bài đã kết thúc');
-    if (attempt.duration && Date.now() - new Date(attempt.startedAt).getTime() > (attempt.duration + 15) * 1000) {
-      await tx.quizAttempt.update({ where: { id: sessionId }, data: { status: 'EXPIRED', finishedAt: new Date() } });
-      return { expired: true };
-    }
+    if (!['IN_PROGRESS', 'EXPIRED'].includes(attempt.status)) throw new ApiError(400, 'Phiên làm bài đã kết thúc');
+    const expired = attempt.status === 'EXPIRED' || (attempt.duration && Date.now() - new Date(attempt.startedAt).getTime() > (attempt.duration + 15) * 1000);
 
     const quiz = attempt.quiz;
     const questionMap = new Map(quiz.questions.map((q) => [q.id, q]));
@@ -545,7 +598,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
 
     // Merge provided answers if any
     const answerMap = new Map(attempt.answers.map((a) => [a.questionId, a.answerId]));
-    if (Array.isArray(userAnswersList)) {
+    if (!force && !expired && attempt.activity?.status !== 'CLOSED' && Array.isArray(userAnswersList)) {
       for (const item of userAnswersList) {
         if (item?.questionId) {
           if (!sessionQuestions.some(q => q.id === item.questionId)) throw new ApiError(400, 'Câu hỏi không thuộc phiên làm bài');
@@ -617,9 +670,8 @@ export function createAttemptService(prisma = defaultPrisma) { return {
           finishedAt: new Date(),
         },
       });
-      await awardPetXp(tx, { ...attempt, status: 'COMPLETED' }, answersToUpsert.filter(answer => answer.isCorrect).map(answer => answer.questionId));
+      if (!expired && (!attempt.activity || activityResultVisible(attempt.activity))) await awardPetXp(tx, { ...attempt, status: 'COMPLETED' }, answersToUpsert.filter(answer => answer.isCorrect).map(answer => answer.questionId));
     }, { timeout: 30000 });
-    if (submission?.expired) throw new ApiError(400, 'Phiên thi đã hết thời gian làm bài');
 
     return await this.getResult(userId, sessionId);
   },
@@ -631,6 +683,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
     const attempt = await prisma.quizAttempt.findUnique({
       where: { id: sessionId },
       include: {
+        activity: true,
         quiz: {
           include: {
             category: true,
@@ -689,12 +742,16 @@ export function createAttemptService(prisma = defaultPrisma) { return {
         : null;
 
     const score10 = Math.round((attempt.score / 10) * 10) / 10;
+    const answersReleased = !attempt.activity || activityResultVisible(attempt.activity);
 
-    return {
+    return studentResult({
       sessionId: attempt.id,
       attemptId: attempt.id,
       quizId: attempt.quizId,
       quizTitle: quiz.title,
+      activityId: attempt.activityId,
+      answersReleased,
+      showAnswersAt: attempt.activity?.showAnswersAt ?? null,
       petXpEarned: (await prisma.petReward.aggregate({ where: { attemptId: sessionId }, _sum: { xp: true } }))._sum.xp ?? 0,
       petId: attempt.petId,
       category: quiz.category ? { id: quiz.category.id, name: quiz.category.name } : null,
@@ -707,14 +764,14 @@ export function createAttemptService(prisma = defaultPrisma) { return {
       incorrectAnswers: attempt.incorrectAnswers || 0,
       unanswered: attempt.unanswered || 0,
       totalQuestions: sessionQuestions.length,
-      wrongQuestionIds,
+      wrongQuestionIds: answersReleased ? wrongQuestionIds : [],
       isPassed: attempt.score >= 50,
       startedAt: attempt.startedAt,
       finishedAt: attempt.finishedAt,
       timeTakenSeconds,
       config: attempt.config,
-      questionResults,
-    };
+      questionResults: answersReleased ? questionResults : [],
+    }, attempt.activity);
   },
 
   /**
@@ -735,6 +792,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
         take: limitNum,
         orderBy: { finishedAt: "desc" },
         include: {
+          activity: true,
           quiz: {
             select: {
               id: true,
@@ -748,7 +806,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
       prisma.quizAttempt.count({ where }),
     ]);
 
-    return { items, total, page: pageNum, limit: limitNum, totalPages: Math.ceil(total / limitNum) || 1 };
+    return { items: items.map(item => studentResult(item)), total, page: pageNum, limit: limitNum, totalPages: Math.ceil(total / limitNum) || 1 };
   },
 
   /**
@@ -764,6 +822,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
         userId,
         status: "COMPLETED",
         ...(quizId ? { quizId } : {}),
+        ...releasedAttempt(),
       },
       isCorrect: false,
     };
@@ -829,7 +888,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
   async getLearningProgress(userId) {
     const [completedAttempts, totalAnswers, correctAnswersCount] = await Promise.all([
       prisma.quizAttempt.findMany({
-        where: { userId, status: "COMPLETED" },
+        where: { userId, status: "COMPLETED", ...releasedAttempt() },
         include: {
           quiz: {
             select: {
@@ -842,10 +901,10 @@ export function createAttemptService(prisma = defaultPrisma) { return {
         orderBy: { finishedAt: "desc" },
       }),
       prisma.userAnswer.count({
-        where: { attempt: { userId, status: "COMPLETED" } },
+        where: { attempt: { userId, status: "COMPLETED", ...releasedAttempt() } },
       }),
       prisma.userAnswer.count({
-        where: { attempt: { userId, status: "COMPLETED" }, isCorrect: true },
+        where: { attempt: { userId, status: "COMPLETED", ...releasedAttempt() }, isCorrect: true },
       }),
     ]);
 

@@ -24,7 +24,7 @@ export const attemptApi = {
   },
 
   // Get current active session
-  async getSession(sessionId: string): Promise<StartAttemptResponse> {
+  async getSession(sessionId: string): Promise<StartAttemptResponse | AttemptResult> {
     const response = await privateApi.get(`/exam-sessions/${sessionId}`);
     return response.data?.data;
   },

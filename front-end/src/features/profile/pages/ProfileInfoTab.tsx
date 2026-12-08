@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   Camera,
@@ -22,7 +23,7 @@ import { majorApi } from "../../../services/api/Major.api";
 import { authApi } from "../../../services/api/Auth.api";
 import { useNotification } from "../../../components/Notification";
 import { useDispatch } from "react-redux";
-import { setUser } from "../../../store/slices/auth.slice";
+import { setUser, clearUser } from "../../../store/slices/auth.slice";
 import { Button, SearchableSelect } from "../../../components/ui";
 
 interface ProfileInfoTabProps {
@@ -39,6 +40,8 @@ export default function ProfileInfoTab({
   onCancel,
 }: ProfileInfoTabProps) {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [currentPassword, setCurrentPassword] = useState("");
   const { showSuccess, showError } = useNotification();
 
   // Form states
@@ -323,18 +326,17 @@ export default function ProfileInfoTab({
 
     setChangingPass(true);
     try {
-      await changePassword(newPassword);
+      await changePassword(newPassword, currentPassword);
       setPassSuccess("Đổi mật khẩu thành công!");
       showSuccess(
         "Đổi mật khẩu thành công",
-        "Mật khẩu của bạn đã được cập nhật an toàn.",
+        "Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại.",
       );
       setNewPassword("");
       setConfirmPassword("");
-      setTimeout(() => {
-        setShowPasswordSection(false);
-        setPassSuccess("");
-      }, 2000);
+      setCurrentPassword("");
+      dispatch(clearUser());
+      navigate('/login', { replace: true });
     } catch (err: unknown) {
       const apiError = err as { response?: { data?: { message?: string; code?: string } } };
       const msg =
@@ -809,12 +811,22 @@ export default function ProfileInfoTab({
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#334155] dark:text-slate-300 mb-1">
+                <label htmlFor="current-password" className="block text-xs font-bold text-[#334155] dark:text-slate-300 mb-1">Mật khẩu hiện tại</label>
+                <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] text-xs text-slate-800 dark:text-slate-200" />
+              </div>
+              <p className="text-xs text-slate-500">Đổi mật khẩu sẽ đăng xuất tất cả thiết bị. Bạn cần đăng nhập lại.</p>
+              <div>
+                <label htmlFor="new-password" className="block text-xs font-bold text-[#334155] dark:text-slate-300 mb-1">
                   Mật khẩu mới (tối thiểu 8 ký tự)
                 </label>
                 <input
                   type="password"
                   value={newPassword}
+                  id="new-password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  maxLength={72}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
                   className="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
@@ -822,12 +834,15 @@ export default function ProfileInfoTab({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#334155] dark:text-slate-300 mb-1">
+                <label htmlFor="confirm-new-password" className="block text-xs font-bold text-[#334155] dark:text-slate-300 mb-1">
                   Xác nhận mật khẩu mới
                 </label>
                 <input
                   type="password"
                   value={confirmPassword}
+                  id="confirm-new-password"
+                  autoComplete="new-password"
+                  required
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
                   className="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500"

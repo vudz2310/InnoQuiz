@@ -1,9 +1,12 @@
-import { prisma } from "../config/DB.js";
+import { prisma, databaseSchema } from "../config/DB.js";
+import { quizVisibility, assertQuizDefinitionEditable } from '../domain/quiz-integrity.js';
 import { StatusCodes } from "http-status-codes";
 import ApiError from "../utils/ApiError.js";
 import { storageService } from "./storage/storage.service.js";
 
-export const quizService = {
+export function createQuizService(prismaClient = prisma) {
+  const prisma = prismaClient;
+  return {
   /**
    * Lấy danh sách bài thi đã xuất bản (PUBLISHED) có phân trang, tìm kiếm và lọc danh mục (cho trang công khai /quiz)
    */
@@ -12,12 +15,9 @@ export const quizService = {
     const limitNum = Math.max(1, parseInt(limit, 10) || 10);
     const skip = (pageNum - 1) * limitNum;
 
-    const userRole = (currentUser?.role || "").toUpperCase();
-    const isElevated = ["ADMIN", "TEACHER"].includes(userRole);
-    const targetMajorId = majorId || currentUser?.majorId || null;
-
     const where = {
       status: "PUBLISHED",
+      ...quizVisibility(currentUser,majorId),
       ...(categoryId && { categoryId }),
       ...(search && {
         title: {
@@ -26,24 +26,6 @@ export const quizService = {
         },
       }),
     };
-
-    // Áp dụng bộ lọc phân quyền theo ngành
-    if (isElevated) {
-      if (majorId) {
-        where.OR = [
-          { majorScope: "ALL_MAJORS" },
-          { quizMajors: { some: { majorId } } },
-        ];
-      }
-    } else if (targetMajorId) {
-      where.OR = [
-        { majorScope: "ALL_MAJORS" },
-        { quizMajors: { some: { majorId: targetMajorId } } },
-        ...(currentUser?.id ? [{ authorId: currentUser.id }] : []),
-      ];
-    } else {
-      where.majorScope = "ALL_MAJORS";
-    }
 
     const [items, total] = await Promise.all([
       prisma.quiz.findMany({
@@ -252,7 +234,7 @@ export const quizService = {
     const isAuthor = currentUserId && quiz.authorId === currentUserId;
 
     // Nếu bài thi chưa Publish mà không phải tác giả
-    if (quiz.status === "DRAFT" && !isAuthor) {
+    if (quiz.status !== "PUBLISHED" && !isAuthor) {
       if (!currentUserId) {
         throw new ApiError(StatusCodes.UNAUTHORIZED, "Vui lòng đăng nhập để xem bài thi");
       }
@@ -279,13 +261,13 @@ export const quizService = {
 
     // Nếu không phải tác giả và đang xem bài PUBLISHED, ẩn cờ isCorrect để bảo mật đề thi
     if (!isAuthor) {
-      const sanitizedQuestions = quiz.questions.map((q) => ({
+      const sanitizedQuestions = quiz.questions.map(({explanation, ...q}) => ({
         ...q,
         answers: q.answers.map(({ isCorrect, ...rest }) => rest),
       }));
       const sanitizedSections = quiz.sections.map((sec) => ({
         ...sec,
-        questions: sec.questions.map((q) => ({
+        questions: sec.questions.map(({explanation, ...q}) => ({
           ...q,
           answers: q.answers.map(({ isCorrect, ...rest }) => rest),
         })),
@@ -500,10 +482,12 @@ export const quizService = {
         : quiz.timeLimit;
 
     return await prisma.$transaction(async (tx) => {
+      const definitionVersion=await assertQuizDefinitionEditable(tx,id,databaseSchema);
       // 1. Cập nhật thông tin cơ bản
       await tx.quiz.update({
         where: { id },
         data: {
+          updatedAt:definitionVersion,
           ...(title !== undefined && { title: title.trim() }),
           ...(description !== undefined && { description: description?.trim() || null }),
           ...(coverUrl !== undefined && { coverUrl: coverUrl || null }),
@@ -670,6 +654,7 @@ export const quizService = {
     }
 
     await prisma.$transaction(async (tx) => {
+      await assertQuizDefinitionEditable(tx,id,databaseSchema);
       // 1. Lấy tất cả lượt thi của đề
       const attempts = await tx.quizAttempt.findMany({
         where: { quizId: id },
@@ -898,4 +883,6 @@ export const quizService = {
       },
     });
   },
-};
+  };
+}
+export const quizService=createQuizService();

@@ -85,12 +85,9 @@ const sendVerificationEmail = async ({ to, name, otp }) => {
   </html>
   `;
 
-  // Nếu SMTP chưa được config (ví dụ lúc đang dev offline), log cảnh báo thân thiện
+  // Never report successful delivery or expose codes when SMTP is unavailable.
   if (!mailTransporter) {
-    console.warn(
-      `[MAIL_SERVICE] [DEV MODE] SMTP chưa được cấu hình. Giả lập gửi OTP ${otp} tới ${to}`
-    );
-    return { success: true, simulated: true };
+    throw new ApiError(503, "Dịch vụ email chưa sẵn sàng. Vui lòng thử lại sau.", [], "EMAIL_UNAVAILABLE");
   }
 
   try {
@@ -116,4 +113,16 @@ const sendVerificationEmail = async ({ to, name, otp }) => {
 
 export const mailService = {
   sendVerificationEmail,
+  isConfigured: () => Boolean(getTransporter()),
+  async sendPasswordResetEmail({ to, token }) {
+    const transport = getTransporter();
+    if (!transport) throw new ApiError(503, "Dịch vụ email chưa sẵn sàng.", [], "EMAIL_UNAVAILABLE");
+    await transport.sendMail({
+      from: env.MAIL_FROM,
+      to,
+      subject: "Inno Quiz - Khôi phục mật khẩu",
+      text: `Bạn đã yêu cầu đặt lại mật khẩu Inno Quiz.\n\nMã khôi phục: ${token}\n\nMở trang Quên mật khẩu, chọn nhập mã và dán mã này để đặt mật khẩu mới. Mã có hiệu lực trong 15 phút và chỉ dùng một lần.\n\nNếu bạn không gửi yêu cầu, hãy bỏ qua email này. Không chia sẻ mã với bất kỳ ai.`,
+    });
+    return { success: true };
+  },
 };

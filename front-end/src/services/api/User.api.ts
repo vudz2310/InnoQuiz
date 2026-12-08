@@ -19,7 +19,7 @@ export const updateProfile = async (payload: {
   return data?.data || data?.userInfo || data;
 };
 
-export const changePassword = async (newPassword: string) => {
-  const { data } = await privateApi.patch("/profile/password", { newPassword });
+export const changePassword = async (newPassword: string, currentPassword: string) => {
+  const { data } = await privateApi.patch("/profile/password", { newPassword, currentPassword });
   return data;
 };

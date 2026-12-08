@@ -5,7 +5,7 @@ const features = [
   {
     icon: BookOpen,
     title: "Kho câu hỏi phong phú",
-    desc: "Hàng nghìn câu hỏi trắc nghiệm phân loại theo chủ đề, môn học và mức độ từ dễ đến nâng cao.",
+    desc: "Khám phá các đề đã xuất bản, lọc theo học phần và chọn nội dung phù hợp với ngành học.",
     color: "text-[#4F46E5]",
     bg: "bg-[#EEF2FF]",
   },
@@ -19,7 +19,7 @@ const features = [
   {
     icon: BarChart3,
     title: "Thống kê kết quả tức thì",
-    desc: "Nhận điểm số ngay lập tức kèm giải thích đáp án chi tiết và biểu đồ phân tích kỹ năng.",
+    desc: "Xem điểm, câu trả lời và lịch sử làm bài theo quyền hiển thị đáp án của từng hoạt động.",
     color: "text-[#06B6D4]",
     bg: "bg-[#ECFDF5]",
   },
@@ -40,7 +40,7 @@ const features = [
   {
     icon: ShieldCheck,
     title: "Bảo mật & Chuẩn hóa",
-    desc: "Dữ liệu bài thi được bảo mật, mã hóa an toàn và tuân thủ đúng chuẩn cấu trúc đề thi.",
+    desc: "Giảng viên quản lý hoạt động của mình; sinh viên truy cập đề thi và kết quả theo quyền tài khoản.",
     color: "text-[#7C3AED]",
     bg: "bg-[#F5F3FF]",
   },
@@ -66,7 +66,7 @@ export default function HomePage2() {
           {features.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <Card key={idx} clickable className="flex flex-col justify-between">
+              <Card key={idx} className="flex flex-col justify-between">
                 <div>
                   <div className={`w-11 h-11 rounded-xl ${item.bg} dark:bg-slate-800 ${item.color} dark:text-indigo-400 flex items-center justify-center mb-4`}>
                     <Icon className="w-5 h-5" />

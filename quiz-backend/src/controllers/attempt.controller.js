@@ -6,13 +6,14 @@ export const attemptController = {
   async startSession(req, res, next) {
     try {
       const userId = req.user.id;
-      const { quizId, mode, config, source } = req.body;
+      const { quizId, mode, config, source, activityId } = req.body;
       const targetQuizId = quizId || req.params.quizId;
       const result = await attemptService.startSession(userId, {
         quizId: targetQuizId,
         mode,
         config,
         source,
+        activityId,
       });
       return res.status(StatusCodes.CREATED).json({ success: true, data: result });
     } catch (error) {

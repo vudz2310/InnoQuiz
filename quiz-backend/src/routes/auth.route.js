@@ -7,8 +7,18 @@ import {
   loginLimiter,
 } from '../middlewares/rateLimiter.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
+import { passwordRecoveryService } from '../services/passwordRecovery.service.js';
 
 const Router = express.Router();
+
+Router.post('/forgot-password', resendOtpLimiter, async (req, res, next) => {
+  try { res.json(await passwordRecoveryService.requestReset({ email: req.body?.email })); }
+  catch (error) { next(error); }
+});
+Router.post('/reset-password', loginLimiter, async (req, res, next) => {
+  try { res.json(await passwordRecoveryService.resetPassword({ token: req.body?.token, password: req.body?.password })); }
+  catch (error) { next(error); }
+});
 
 /**
  * @swagger

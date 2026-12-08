@@ -1,7 +1,10 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { quizModeForPath } from "../quizDiscovery";
 import type { Quiz } from "../../../types/quiz.types";
-import { Clock, Play, Users, GraduationCap } from "lucide-react";
+import { Clock, Play, Users, GraduationCap, Heart } from "lucide-react";
+import { useFavorites } from "../../community/useFavorites";
+import { useNotification } from "../../../components/Notification";
 import { getMediaUrl } from "../../../utils/media";
 import defaultCover from "../../../assets/images/khodethi.png";
 
@@ -12,11 +15,16 @@ interface QuizCardProps {
 
 export const QuizCard: React.FC<QuizCardProps> = ({ quiz }) => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { ids, loading, toggle, authenticated } = useFavorites();
+  const [saving, setSaving] = useState(false);
+  const { showError } = useNotification();
   const [imgError, setImgError] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
 
   const handleNavigate = () => {
-    navigate(`/quiz/${quiz.id}`);
+    const mode = quizModeForPath(pathname);
+    navigate(`/quiz/${quiz.id}${mode ? `?mode=${mode}` : ''}`);
   };
 
   const questionCount =
@@ -51,7 +59,7 @@ export const QuizCard: React.FC<QuizCardProps> = ({ quiz }) => {
   return (
     <div
       onClick={handleNavigate}
-      className="group flex flex-col justify-between bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/90 dark:border-slate-800/80 overflow-hidden shadow-xs hover:shadow-xl hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+      className="quiz-card group flex flex-col justify-between bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/90 dark:border-slate-800/80 overflow-hidden shadow-xs hover:shadow-xl hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:-translate-y-1 transition-all duration-300 cursor-pointer"
     >
       <div>
         {/* Top: 16:9 Thumbnail Cover */}
@@ -63,6 +71,12 @@ export const QuizCard: React.FC<QuizCardProps> = ({ quiz }) => {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
           />
+
+          <button type="button" aria-label={ids.includes(quiz.id) ? `Bỏ yêu thích ${quiz.title}` : `Yêu thích ${quiz.title}`} aria-pressed={ids.includes(quiz.id)} disabled={saving || loading}
+            className="absolute bottom-3 right-3 z-10 p-2.5 rounded-full bg-white text-rose-600 shadow disabled:opacity-50"
+            onClick={async e => { e.stopPropagation(); if (!authenticated) { navigate('/login'); return; } setSaving(true); try { await toggle(quiz.id); } catch { showError('Không thể lưu yêu thích', 'Vui lòng thử lại.'); } finally { setSaving(false); } }}>
+            <Heart className="w-5 h-5" fill={ids.includes(quiz.id) ? 'currentColor' : 'none'} />
+          </button>
 
           {/* Category Badge on Cover */}
           <div className="absolute top-3 left-3 z-10">

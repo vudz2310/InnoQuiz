@@ -1,14 +1,8 @@
-import { Search, Sparkles, Check, X, BookOpen, Clock, CheckCircle2 } from "lucide-react";
+import { Search, Sparkles, X, BookOpen, Clock, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
+import type { RootState } from "../../../store";
 import { Button, Badge } from "../../../components/ui";
-
-const avatars = [
-  "https://i.pravatar.cc/100?img=12",
-  "https://i.pravatar.cc/100?img=32",
-  "https://i.pravatar.cc/100?img=47",
-  "https://i.pravatar.cc/100?img=14",
-  "https://i.pravatar.cc/100?img=5",
-];
 
 function QuizDemoCard() {
   return (
@@ -21,7 +15,7 @@ function QuizDemoCard() {
           <span className="w-3 h-3 rounded-full bg-[#10B981]/80 inline-block" />
         </div>
         <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Inno Quiz - Giao diện Luyện thi Trắc nghiệm</div>
-        <Badge variant="primary">Demo App</Badge>
+        <Badge variant="primary">Minh họa giao diện</Badge>
       </div>
 
       {/* Main Interactive Demo Body */}
@@ -33,10 +27,10 @@ function QuizDemoCard() {
               Câu 1 / 20
             </span>
             <span className="text-xs text-[#64748B] dark:text-slate-400 flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" /> 14:25 còn lại
+              <Clock className="w-3.5 h-3.5" /> Ví dụ luyện tập
             </span>
           </div>
-          <Badge variant="success">Đang làm bài</Badge>
+          <Badge variant="success">Minh họa</Badge>
         </div>
 
         {/* Question Card */}
@@ -71,16 +65,15 @@ function QuizDemoCard() {
             </div>
 
             {/* Correct option demo */}
-            <div className="p-3 rounded-xl border border-[#10B981] dark:border-emerald-700 bg-[#ECFDF5] dark:bg-emerald-950/40 text-[#047857] dark:text-emerald-300 text-xs sm:text-sm font-medium flex items-center justify-between">
+            <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-slate-600 dark:text-slate-300 text-xs sm:text-sm font-medium flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-[#10B981] text-white flex items-center justify-center text-[10px] font-bold shrink-0">C</span>
+                <span className="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-[10px] font-bold shrink-0">C</span>
                 <span>Các quy luật tự nhiên trong vật lý đại cương</span>
               </div>
-              <Check className="w-4 h-4 text-[#10B981]" />
             </div>
 
             {/* Default hover option demo */}
-            <div className="p-3 rounded-xl border border-[#E2E8F0] dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/80 hover:border-[#C7D2FE] dark:hover:border-slate-700 text-[#0F172A] dark:text-slate-200 text-xs sm:text-sm font-medium flex items-center justify-between transition-colors cursor-pointer">
+            <div className="p-3 rounded-xl border border-[#E2E8F0] dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/80 hover:border-[#C7D2FE] dark:hover:border-slate-700 text-[#0F172A] dark:text-slate-200 text-xs sm:text-sm font-medium flex items-center justify-between transition-colors">
               <div className="flex items-center gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] dark:text-slate-400 flex items-center justify-center text-[10px] font-bold shrink-0">D</span>
                 <span>Phương pháp lập trình phần mềm nâng cao</span>
@@ -94,6 +87,7 @@ function QuizDemoCard() {
 }
 
 export default function HomePage1() {
+  const authenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   return (
     <section className="py-8 md:py-14 bg-[#F8FAFC] dark:bg-[#090D1A] transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -116,7 +110,7 @@ export default function HomePage1() {
 
             {/* Actions */}
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <Link to="/register">
+              <Link to={authenticated ? "/explore" : "/register"}>
                 <Button variant="primary" size="lg">
                   <BookOpen className="w-5 h-5" />
                   Bắt đầu ngay
@@ -131,22 +125,9 @@ export default function HomePage1() {
               </Link>
             </div>
 
-            {/* Social proof */}
-            <div className="pt-4 flex items-center gap-4 border-t border-[#E2E8F0] dark:border-slate-800">
-              <div className="flex -space-x-2 overflow-hidden">
-                {avatars.map((avatar, idx) => (
-                  <img
-                    key={idx}
-                    src={avatar}
-                    alt="User Avatar"
-                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white dark:ring-[#111827]"
-                  />
-                ))}
-              </div>
-              <div className="text-xs text-[#475569] dark:text-slate-400">
-                Đã có hơn <strong className="text-[#0F172A] dark:text-white font-bold">200.000+</strong> học viên tin tưởng sử dụng
-              </div>
-            </div>
+            <p className="pt-4 border-t border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+              Luyện tập, thi thử và theo dõi kết quả học tập trong cùng một tài khoản.
+            </p>
           </div>
 
           {/* RIGHT: Visual Interactive Demo */}

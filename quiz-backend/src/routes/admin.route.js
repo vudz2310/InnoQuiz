@@ -2,6 +2,7 @@ import express from "express";
 import { adminController } from "../controllers/admin.controller.js";
 import { majorController } from "../controllers/major.controller.js";
 import { academicClassController } from "../controllers/academicClass.controller.js";
+import { categoryController } from "../controllers/category.controller.js";
 import { authMiddleware } from "../middlewares/authMiddleware.js";
 
 const Router = express.Router();
@@ -39,6 +40,19 @@ Router.route("/classes/:id")
   .delete(academicClassController.deleteClass);
 
 Router.route("/classes/:id/students").get(academicClassController.getClassStudents);
+
+// Quản lý Môn học (Admin)
+Router.route("/subjects")
+  .get(categoryController.getAdminCategories)
+  .post(categoryController.createCategory);
+
+Router.route("/subjects/bulk-import").post(categoryController.bulkImportCategories);
+
+Router.route("/subjects/:id")
+  .get(categoryController.getCategoryById)
+  .put(categoryController.updateCategory)
+  .patch(categoryController.updateCategory)
+  .delete(categoryController.deleteCategory);
 
 // Quản lý Sinh viên (Admin)
 Router.route("/students").get(adminController.getStudents);

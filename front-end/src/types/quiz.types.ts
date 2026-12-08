@@ -159,6 +159,7 @@ export interface QuizListParams {
   limit?: number;
   search?: string;
   categoryId?: string;
+  majorId?: string;
   status?: string;
 }
 

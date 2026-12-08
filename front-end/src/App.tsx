@@ -1,3 +1,4 @@
+import "./components/ui/supplemental.css";
 import { RouterProvider } from "react-router-dom";
 import router from "./router";
 import { NotificationProvider, ToastContainer } from "./components/Notification";

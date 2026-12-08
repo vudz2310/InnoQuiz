@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import DashboardLayout from "../../../layouts/Dashboard";
 import { attemptApi } from "../../../services/api/Attempt.api";
+import { activityApi } from '../../../services/api/Activity.api';
 import { useNotification } from "../../../components/Notification";
 import type {
   AttemptResult,
@@ -214,13 +215,15 @@ const QuizResultPage: React.FC = () => {
   }, [result]);
 
   useEffect(() => {
-    if (result || !attemptId) return;
+    if (!attemptId) return;
+    let cancelled = false;
     attemptApi
       .getResult(attemptId)
-      .then((data) => setResult(data))
-      .catch(() => navigate(quizId ? `/quiz/${quizId}` : "/explore"))
-      .finally(() => setLoading(false));
-  }, [result, attemptId, quizId, navigate]);
+      .then((data) => { if (!cancelled) setResult(data); })
+      .catch(() => { if (!cancelled) navigate(quizId ? `/quiz/${quizId}` : "/explore"); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [attemptId, quizId, navigate]);
 
   const [retaking, setRetaking] = useState(false);
   const { showError } = useNotification();
@@ -229,7 +232,7 @@ const QuizResultPage: React.FC = () => {
     if (!result) return;
     try {
       setRetaking(true);
-      const session = await attemptApi.startSession({
+      const session = result.activityId ? await activityApi.start(result.activityId) : await attemptApi.startSession({
         quizId: result.quizId,
         mode: result.mode || "MOCK_EXAM",
         config: result.config || {},
@@ -239,15 +242,14 @@ const QuizResultPage: React.FC = () => {
       });
     } catch (err: unknown) {
       const apiError = err as { response?: { data?: { message?: string; code?: string } } };
-      showError("Không thể thi lại", apiError.response?.data?.message || "Không thể thi lại. Đang chuyển về trang đề thi...");
-      navigate(`/quiz/${result.quizId}?mode=${result.mode || "MOCK_EXAM"}`);
+      showError("Không thể thi lại", apiError.response?.data?.message || "Không thể thi lại vào lúc này.");
     } finally {
       setRetaking(false);
     }
   };
 
   const handlePracticeWrongAnswers = async () => {
-    if (!result) return;
+    if (!result || result.answersReleased === false) return;
     try {
       setPracticingWrong(true);
       const session = await attemptApi.startWrongAnswersPractice(result.quizId);
@@ -270,6 +272,10 @@ const QuizResultPage: React.FC = () => {
         </div>
       </DashboardLayout>
     );
+  }
+
+  if (result.resultsReleased === false || result.answersReleased === false) {
+    return <DashboardLayout><div className="mx-auto max-w-3xl px-4 py-10"><section className="rounded-2xl border border-indigo-200 bg-white p-6 text-center dark:border-indigo-900 dark:bg-slate-900 sm:p-10"><CheckCircle2 className="mx-auto mb-5 h-12 w-12 text-indigo-600 dark:text-indigo-400" aria-hidden="true"/><h1 className="text-2xl font-bold text-slate-900 dark:text-white">Đã nộp bài thành công</h1><p className="mt-3 font-semibold">{result.quizTitle}</p><p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">Bài làm đã được ghi nhận. Điểm, số câu đúng/sai và đáp án sẽ hiển thị sau khi giảng viên công bố kết quả.</p>{result.showAnswersAt && <p className="mt-3 text-sm text-slate-500">Dự kiến công bố: {new Date(result.showAnswersAt).toLocaleString('vi-VN')}.</p>}<Link to={result.mode === 'MOCK_EXAM' ? '/exam-rooms' : '/assignments'} className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white"><Home className="h-4 w-4"/>Danh sách hoạt động</Link></section></div></DashboardLayout>;
   }
 
   const wrongCount = result.incorrectAnswers ?? result.totalQuestions - result.correctAnswers;
@@ -378,13 +384,13 @@ const QuizResultPage: React.FC = () => {
               </button>
 
               {/* Change Mode button */}
-              <button
+              {!result.activityId && <button
                 type="button"
                 onClick={() => navigate(`/quiz/${result.quizId}?mode=${result.mode || "MOCK_EXAM"}`)}
                 className="h-12 min-h-[48px] px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
               >
                 <span>Đổi hình thức thi</span>
-              </button>
+              </button>}
 
               {/* Practice Wrong Answers button */}
               {wrongCount > 0 && (
@@ -405,11 +411,11 @@ const QuizResultPage: React.FC = () => {
             </div>
 
             <Link
-              to="/explore"
+              to={result.activityId ? result.mode === 'MOCK_EXAM' ? '/exam-rooms' : '/assignments' : '/explore'}
               className="h-12 min-h-[48px] px-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:bg-slate-50 text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all shrink-0 active:scale-98"
             >
               <Home className="w-4 h-4" />
-              <span>Kho đề thi</span>
+              <span>{result.activityId ? 'Danh sách hoạt động' : 'Kho đề thi'}</span>
             </Link>
           </div>
         </div>

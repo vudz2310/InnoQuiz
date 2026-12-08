@@ -1,6 +1,7 @@
-import React from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Menu, ChevronRight, Sun, Moon, Bell, Search } from "lucide-react";
+import React, { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Menu, ChevronRight, Sun, Moon, Search } from "lucide-react";
+import { NotificationBell } from "../../Notification";
 import { useTheme } from "../../../context/ThemeContext";
 import type { BreadcrumbMap } from "../../../config/navigation/types";
 
@@ -31,10 +32,11 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   showSearch = false,
   searchPlaceholder = "Tìm kiếm...",
   showNotifications = false,
-  notificationCount = 0,
 }) => {
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
 
   // Generate breadcrumbs from pathname
   const segments = location.pathname.split("/").filter(Boolean);
@@ -51,6 +53,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         <button
           type="button"
           onClick={onMobileMenuOpen}
+          aria-label="Mở thanh điều hướng"
           className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden cursor-pointer"
         >
           <Menu className="w-5 h-5" />
@@ -88,31 +91,21 @@ const AppHeader: React.FC<AppHeaderProps> = ({
       <div className="flex items-center gap-2">
         {/* Search */}
         {showSearch && (
-          <div className="hidden md:flex items-center gap-2 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-1.5 text-sm text-slate-500 dark:text-slate-400 w-56 lg:w-72">
+          <form onSubmit={event => { event.preventDefault(); if (search.trim()) navigate(`/explore?search=${encodeURIComponent(search.trim())}`); }} className="hidden md:flex items-center gap-2 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-1.5 text-sm text-slate-500 dark:text-slate-400 w-56 lg:w-72">
             <Search className="w-4 h-4 shrink-0" />
             <input
               type="text"
+              aria-label={searchPlaceholder}
+              value={search}
+              onChange={event => setSearch(event.target.value)}
               placeholder={searchPlaceholder}
               className="bg-transparent outline-none w-full text-sm text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
-          </div>
+          </form>
         )}
 
         {/* Notifications */}
-        {showNotifications && (
-          <button
-            type="button"
-            className="relative p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            title="Thông báo"
-          >
-            <Bell className="w-4 h-4" />
-            {notificationCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 text-[9px] font-bold bg-rose-500 text-white rounded-full flex items-center justify-center">
-                {notificationCount > 9 ? "9+" : notificationCount}
-              </span>
-            )}
-          </button>
-        )}
+        {showNotifications && <NotificationBell />}
 
         {/* Quick Link to Student/Public Portal */}
         <Link

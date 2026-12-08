@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo, useEffectEvent } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { attemptApi } from "../../../services/api/Attempt.api";
+import { activityApi } from '../../../services/api/Activity.api';
+import { observeActivityFocus, remainingSessionSeconds, sessionOutcome } from '../activitySession';
 import type {
   StartAttemptResponse,
   AttemptAnswer,
@@ -22,7 +24,6 @@ import {
   Sparkles,
   Layers,
   ArrowRight,
-  CheckCircle,
   ListOrdered,
   X,
 } from "lucide-react";
@@ -50,7 +51,7 @@ export const QuizTakingPage: React.FC = () => {
   const [loading, setLoading] = useState(!attempt);
   const [error, setError] = useState<string | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [userAnswers, setUserAnswers] = useState<Record<string, string>>({});
+  const [userAnswers, setUserAnswers] = useState<Record<string, string>>(attempt?.userAnswers || {});
   const [practiceFeedback, setPracticeFeedback] = useState<
     Record<
       string,
@@ -62,96 +63,48 @@ export const QuizTakingPage: React.FC = () => {
       }
     >
   >({});
-  const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState<number | null>(() => remainingSessionSeconds(attempt));
   const [submitting, setSubmitting] = useState(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [isMobilePaletteOpen, setIsMobilePaletteOpen] = useState(false);
   const [saveError, setSaveError] = useState<{ questionId: string; answerId: string } | null>(null);
 
-  const sessionId = attempt?.sessionId || attempt?.attemptId || routeAttemptId;
+  const sessionId = routeAttemptId || attempt?.sessionId || attempt?.attemptId;
 
   // 1. Load active session data
   useEffect(() => {
-    if (attempt) {
-      if (attempt.userAnswers) {
-        setUserAnswers(attempt.userAnswers);
-      }
-      if (attempt.remainingSeconds !== undefined && attempt.remainingSeconds !== null) {
-        setTimeLeft(attempt.remainingSeconds);
-      } else if (attempt.duration) {
-        setTimeLeft(attempt.duration);
-      } else if (attempt.timeLimit && attempt.mode === "MOCK_EXAM") {
-        setTimeLeft(attempt.timeLimit * 60);
-      }
+    if (attempt && (attempt.sessionId || attempt.attemptId) === sessionId) {
+      const outcome = sessionOutcome(attempt);
+      if (outcome.kind === 'result') navigate(outcome.path, { replace: true });
       return;
     }
+    let cancelled = false;
+    const load = sessionId ? attemptApi.getSession(sessionId) : quizId ? attemptApi.startSession({ quizId, mode: 'MOCK_EXAM' }) : Promise.reject(new Error('Không tìm thấy phiên làm bài.'));
+    load.then(data => {
+      if (cancelled) return;
+      const outcome = sessionOutcome(data);
+      if (outcome.kind === 'result') {
+        navigate(outcome.path, { state: outcome.result ? { result: outcome.result } : undefined, replace: true });
+      } else if (outcome.kind === 'closed') {
+        setError('Phiên làm bài đã bị hủy hoặc kết thúc. Vui lòng quay lại danh sách hoạt động.');
+      } else {
+        setAttempt(outcome.attempt);
+        setUserAnswers(outcome.attempt.userAnswers || {});
+        setTimeLeft(remainingSessionSeconds(outcome.attempt));
+        setPracticeFeedback({});
+        setCurrentIndex(0);
+        setSaveError(null);
+      }
+    }).catch((err: unknown) => {
+      if (!cancelled) setError(getErrorMessage(err, 'Không thể tải phiên làm bài. Vui lòng quay lại trang đề thi.'));
+    }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [attempt, sessionId, quizId, navigate]);
 
-    if (sessionId) {
-      setLoading(true);
-      attemptApi
-        .getSession(sessionId)
-        .then((data) => {
-          setAttempt(data);
-          if (data.userAnswers) setUserAnswers(data.userAnswers);
-          if (data.remainingSeconds !== undefined && data.remainingSeconds !== null) {
-            setTimeLeft(data.remainingSeconds);
-          } else if (data.duration) {
-            setTimeLeft(data.duration);
-          }
-        })
-        .catch((err: unknown) => {
-          if (quizId) {
-            attemptApi
-              .startSession({ quizId, mode: "MOCK_EXAM" })
-              .then((data) => {
-                setAttempt(data);
-                if (data.duration) setTimeLeft(data.duration);
-              })
-              .catch((startErr: unknown) => {
-                setError(
-                  getErrorMessage(
-                    startErr,
-                    "Không thể tải phiên làm bài. Vui lòng quay lại trang đề thi.",
-                  ),
-                );
-              });
-          } else {
-            setError(getErrorMessage(err, "Không tìm thấy phiên làm bài thi."));
-          }
-        })
-        .finally(() => setLoading(false));
-    } else if (quizId) {
-      setLoading(true);
-      attemptApi
-        .startSession({ quizId, mode: "MOCK_EXAM" })
-        .then((data) => {
-          setAttempt(data);
-          if (data.duration) setTimeLeft(data.duration);
-        })
-        .catch((err: unknown) => {
-          setError(getErrorMessage(err, "Không thể bắt đầu bài thi. Vui lòng thử lại."));
-        })
-        .finally(() => setLoading(false));
-    }
-  }, [attempt, sessionId, quizId]);
-
-  // 2. Countdown Timer
   useEffect(() => {
-    if (timeLeft === null || timeLeft <= 0) return;
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev !== null && prev <= 1) {
-          clearInterval(interval);
-          if (!submittingRef.current) {
-            handleSubmit();
-          }
-          return 0;
-        }
-        return prev !== null ? prev - 1 : null;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [timeLeft !== null]);
+    if (!attempt || (attempt.sessionId || attempt.attemptId) !== sessionId || submitting || (attempt.status && attempt.status !== 'IN_PROGRESS')) return;
+    return observeActivityFocus(attempt.activityId, attempt.attemptId || attempt.sessionId, activityApi.violation);
+  }, [attempt, submitting, sessionId]);
 
   // Gom nhóm và sắp xếp câu hỏi TUẦN TỰ theo từng phần:
   // Toàn bộ câu hỏi Phần 1 -> Toàn bộ câu hỏi Phần 2 -> Toàn bộ câu hỏi Phần 3
@@ -226,38 +179,6 @@ export const QuizTakingPage: React.FC = () => {
       ? sections[currentSectionIdx + 1]
       : null;
 
-  // 3. Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isSubmitModalOpen || submitting) return;
-      if (!attempt || !questions.length || attempt.mode === "FLASHCARD") return;
-
-      const currentQ = questions[currentIndex];
-      if (!currentQ) return;
-
-      // Select option with 1, 2, 3, 4 or A, B, C, D
-      const key = e.key.toUpperCase();
-      const optionIndex = ["1", "2", "3", "4"].includes(key)
-        ? parseInt(key, 10) - 1
-        : ["A", "B", "C", "D"].indexOf(key);
-
-      if (optionIndex >= 0 && optionIndex < currentQ.answers.length) {
-        const targetAns = currentQ.answers[optionIndex];
-        handleSelectAnswer(currentQ.id, targetAns.id);
-      }
-
-      // Navigate prev / next
-      if (e.key === "ArrowLeft") {
-        setCurrentIndex((p) => Math.max(0, p - 1));
-      } else if (e.key === "ArrowRight") {
-        handleNextQuestion();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentIndex, questions, isSubmitModalOpen, submitting]);
-
   const formatTime = (seconds: number): string => {
     const m = Math.floor(seconds / 60)
       .toString()
@@ -310,7 +231,7 @@ export const QuizTakingPage: React.FC = () => {
   // 5. Submit handler
   const handleSubmit = useCallback(async () => {
     const activeSessionId = attempt?.sessionId || attempt?.attemptId || sessionId;
-    if (submittingRef.current || !activeSessionId || !attempt) return;
+    if (submittingRef.current || !activeSessionId || activeSessionId !== sessionId || !attempt) return;
     submittingRef.current = true;
     setSubmitting(true);
     setIsSubmitModalOpen(false);
@@ -323,7 +244,7 @@ export const QuizTakingPage: React.FC = () => {
 
     try {
       const result = await attemptApi.submitSession(activeSessionId, answers);
-      if (result.mode === 'MOCK_EXAM' && result.correctAnswers > 0) {
+      if (result.resultsReleased !== false && result.mode === 'MOCK_EXAM' && result.correctAnswers > 0) {
         celebrateCorrectAnswer({ sessionId: activeSessionId, questionId: 'completion', petId: result.petId, xp: result.petXpEarned ?? 0 });
         refreshPets();
       }
@@ -338,9 +259,54 @@ export const QuizTakingPage: React.FC = () => {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [attempt, sessionId, userAnswers, quizId, navigate]);
+  }, [attempt, sessionId, userAnswers, quizId, navigate, showError]);
 
-  if (loading) {
+  const handleKeyboard = useEffectEvent((e: KeyboardEvent) => {
+      if (isSubmitModalOpen || submitting) return;
+      if (!attempt || !questions.length || attempt.mode === "FLASHCARD") return;
+
+      const currentQ = questions[currentIndex];
+      if (!currentQ) return;
+
+      // Select option with 1, 2, 3, 4 or A, B, C, D
+      const key = e.key.toUpperCase();
+      const optionIndex = ["1", "2", "3", "4"].includes(key)
+        ? parseInt(key, 10) - 1
+        : ["A", "B", "C", "D"].indexOf(key);
+
+      if (optionIndex >= 0 && optionIndex < currentQ.answers.length) {
+        const targetAns = currentQ.answers[optionIndex];
+        handleSelectAnswer(currentQ.id, targetAns.id);
+      }
+
+      // Navigate prev / next
+      if (e.key === "ArrowLeft") {
+        setCurrentIndex((p) => Math.max(0, p - 1));
+      } else if (e.key === "ArrowRight") {
+        handleNextQuestion();
+      }
+  });
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => handleKeyboard(event);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const submitOnTimeout = useEffectEvent(() => { void handleSubmit(); });
+  useEffect(() => {
+    if (timeLeft === null) return;
+    const timer = setTimeout(() => {
+      if (timeLeft <= 1) {
+        setTimeLeft(0);
+        submitOnTimeout();
+      } else {
+        setTimeLeft(timeLeft - 1);
+      }
+    }, timeLeft <= 0 ? 0 : 1000);
+    return () => clearTimeout(timer);
+  }, [timeLeft]);
+
+  if (loading || (!error && attempt && (attempt.sessionId || attempt.attemptId) !== sessionId)) {
     return (
       <div className="min-h-screen bg-[var(--color-bg)] flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 text-[#4F46E5] animate-spin" />
@@ -349,12 +315,12 @@ export const QuizTakingPage: React.FC = () => {
     );
   }
 
-  if (error || !attempt) {
+  if (error || !attempt || attempt.status === 'ABANDONED' || attempt.status === 'CANCELLED') {
     return (
       <div className="min-h-screen bg-[var(--color-bg)] flex flex-col items-center justify-center gap-4 p-8">
         <AlertCircle className="w-12 h-12 text-red-400" />
         <p className="text-base font-semibold text-[#0F172A] dark:text-white text-center max-w-md">
-          {error || "Không tìm thấy bài thi"}
+          {error || "Phiên làm bài không còn hoạt động. Vui lòng quay lại trang đề thi."}
         </p>
         <button
           onClick={() => (quizId ? navigate(`/quiz/${quizId}`) : navigate("/explore"))}
@@ -377,7 +343,6 @@ export const QuizTakingPage: React.FC = () => {
   const currentFeedback = currentQuestion ? practiceFeedback[currentQuestion.id] : null;
 
   // Question numbering display within section
-  const sectionQuestionNum = currentQuestion?.order || currentSectionQuestionIndex + 1;
   const totalQuestionsInSection = currentSection?.questions.length || 1;
 
   // Flashcard Mode View
@@ -527,6 +492,7 @@ export const QuizTakingPage: React.FC = () => {
       </div>
 
       {/* ===== MAIN CONTENT ===== */}
+      {attempt.activityId && <p role="note" className="mx-auto mt-4 w-full max-w-5xl px-4 text-xs text-slate-600 dark:text-slate-300">Hoạt động chuyển tab hoặc rời cửa sổ được ghi nhận để giảng viên xem xét. Đây là thông tin cảnh báo, không tự động kết luận vi phạm.</p>}
       <div className="flex-1 max-w-5xl mx-auto w-full px-4 py-6 flex flex-col lg:flex-row gap-6">
         {saveError && <div role="alert" className="fixed bottom-24 left-4 right-4 z-30 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 sm:left-auto sm:max-w-sm"><p>Chưa lưu được đáp án. XP chỉ được ghi nhận sau khi lưu thành công.</p><button type="button" className="mt-2 min-h-11 font-bold underline" onClick={() => handleSelectAnswer(saveError.questionId, saveError.answerId)}>Thử lưu lại</button></div>}
         {/* Left Question Card */}
@@ -783,7 +749,7 @@ export const QuizTakingPage: React.FC = () => {
                         const answered = !!userAnswers[q.id];
                         const isCurrent = globalIdx === currentIndex;
                         const feedback = practiceFeedback[q.id];
-                        const questionDisplayNumber = q.order || qLocalIdx + 1;
+                        const questionDisplayNumber = qLocalIdx + 1;
 
                         let cellCls =
                           "bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] dark:text-slate-400 hover:bg-[#E2E8F0] dark:hover:bg-slate-700";
@@ -945,7 +911,7 @@ export const QuizTakingPage: React.FC = () => {
                         const answered = !!userAnswers[q.id];
                         const isCurrent = globalIdx === currentIndex;
                         const feedback = practiceFeedback[q.id];
-                        const questionDisplayNumber = q.order || qLocalIdx + 1;
+                        const questionDisplayNumber = qLocalIdx + 1;
 
                         let cellCls =
                           "bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] dark:text-slate-400";

@@ -7,7 +7,9 @@ import * as PrismaAll from "@prisma/client";
 const pool = new pg.Pool({
   connectionString: env.DATABASE_URL || process.env.DATABASE_URL,
 });
-const adapter = new PrismaPg(pool);
+export const databaseSchema = process.env.DATABASE_SCHEMA || new URL(env.DATABASE_URL || process.env.DATABASE_URL).searchParams.get('schema') || 'public';
+if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(databaseSchema)) throw new Error('Invalid database schema configuration');
+const adapter = new PrismaPg(pool, { schema: databaseSchema });
 
 // Instantiate client with the driver adapter
 export const prisma = new PrismaAll.PrismaClient({ adapter });

@@ -27,10 +27,11 @@ const updateProfile = async (req, res, next) => {
 
 const changePassword = async (req, res, next) => {
   try {
-    const { newPassword } = req.body;
+    const { newPassword, currentPassword } = req.body;
     const result = await profileService.changePassword(
       req.jwtDecoded,
       newPassword,
+      currentPassword,
     );
     res.status(StatusCodes.OK).send(result);
   } catch (error) {

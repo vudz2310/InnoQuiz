@@ -228,7 +228,7 @@ export default function ProfileSecurityTab() {
               2. Mã xác thực OTP qua Email
             </p>
             <p>
-              Mã OTP đăng ký/quên mật khẩu có hiệu lực 5 phút và chỉ sử dụng 1 lần. Tuyệt đối không chia sẻ mã này.
+              Mã OTP đăng ký có hiệu lực 5 phút; mã khôi phục mật khẩu có hiệu lực 15 phút. Mỗi mã chỉ dùng một lần. Tuyệt đối không chia sẻ mã này.
             </p>
           </div>
         </div>

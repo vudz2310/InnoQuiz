@@ -1,9 +1,17 @@
 model Category {
-  id   String @id @default(uuid())
-  name String
-  slug String @unique
+  id          String   @id @default(uuid())
+  code        String?
+  name        String
+  slug        String   @unique
+  description String?
+  credits     Int?     @default(3)
+  majorId     String?
+  status      String   @default("ACTIVE")
+
+  major Major? @relation(fields: [majorId], references: [id], onDelete: SetNull)
 
   quizzes Quiz[]
+  studyClasses StudyClass[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt

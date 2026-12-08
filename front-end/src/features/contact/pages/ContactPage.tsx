@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { MapPin, Phone, Mail, Send, CheckCircle2 } from "lucide-react";
+import { MapPin, Send, CheckCircle2 } from "lucide-react";
 import { Input, Select, Textarea, Button } from "../../../components/ui";
 import { useNotification } from "../../../components/Notification";
+import { communityApi } from "../../../services/api/Community.api";
 
 const CONTACT_INFO = [
   {
@@ -9,22 +10,11 @@ const CONTACT_INFO = [
     title: "Địa chỉ",
     content: "Số 29A, Ngõ 124, Phố Vĩnh Tuy, Quận Hai Bà Trưng, Hà Nội",
   },
-  {
-    icon: Phone,
-    title: "Hotline",
-    content: "1900 xxxx",
-    href: "tel:1900xxxx",
-  },
-  {
-    icon: Mail,
-    title: "Email",
-    content: "support@innoquiz.edu.vn",
-    href: "mailto:support@innoquiz.edu.vn",
-  },
 ];
 
 const ContactPage = () => {
-  const { showSuccess, addNotification } = useNotification();
+  const { showSuccess, showError } = useNotification();
+  const [isSending, setIsSending] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
     phone: "",
@@ -45,30 +35,17 @@ const ContactPage = () => {
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitted(true);
-
-    showSuccess(
-      "Gửi yêu cầu thành công!",
-      `Cảm ơn ${formData.fullName || "bạn"}, ban tư vấn InnoQuiz sẽ liên hệ trong thời gian sớm nhất.`
-    );
-
-    addNotification({
-      title: "Yêu cầu tư vấn đã được tiếp nhận",
-      message: `Chủ đề: ${formData.course}. Chúng tôi sẽ gọi lại cho bạn qua SĐT ${formData.phone || "đã đăng ký"}.`,
-      type: "info",
-    });
-
-    setTimeout(() => {
-      setIsSubmitted(false);
-      setFormData({
-        fullName: "",
-        phone: "",
-        course: "Luyện thi THPT Quốc gia",
-        note: "",
-      });
-    }, 4000);
+    if (isSending) return;
+    setIsSending(true); setIsSubmitted(false);
+    try {
+      await communityApi.contact(formData);
+      setIsSubmitted(true);
+      showSuccess('Đã tiếp nhận yêu cầu', 'Yêu cầu của bạn đã được lưu cho đội ngũ hỗ trợ.');
+      setFormData({ fullName: '', phone: '', course: 'Luyện thi THPT Quốc gia', note: '' });
+    } catch { showError('Chưa gửi được yêu cầu', 'Vui lòng kiểm tra thông tin và thử lại sau.'); }
+    finally { setIsSending(false); }
   };
 
   return (
@@ -79,7 +56,7 @@ const ContactPage = () => {
           <div>
             {/* Main Heading */}
             <span className="text-xs font-bold uppercase tracking-wider text-[#4F46E5] dark:text-indigo-400 bg-[#EEF2FF] dark:bg-indigo-950/70 px-3 py-1 rounded-full border border-[#C7D2FE] dark:border-indigo-800/40">
-              Hỗ trợ 24/7
+              Hỗ trợ người học
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-white tracking-tight mt-3">
               Liên hệ với chúng tôi
@@ -114,18 +91,9 @@ const ContactPage = () => {
                     <span className="font-bold text-[#0F172A] dark:text-white text-sm sm:text-base">
                       {item.title}
                     </span>
-                    {item.href ? (
-                      <a
-                        href={item.href}
-                        className="text-sm text-[#475569] dark:text-slate-400 font-medium mt-0.5 hover:text-[#4F46E5] dark:hover:text-indigo-400 transition-colors"
-                      >
-                        {item.content}
-                      </a>
-                    ) : (
                       <span className="text-sm text-[#475569] dark:text-slate-400 font-normal mt-0.5 leading-snug">
                         {item.content}
                       </span>
-                    )}
                   </div>
                 </div>
               );
@@ -155,6 +123,7 @@ const ContactPage = () => {
                 id="fullName"
                 name="fullName"
                 required
+                maxLength={120}
                 value={formData.fullName}
                 onChange={handleChange}
                 placeholder="Nhập họ và tên"
@@ -167,6 +136,8 @@ const ContactPage = () => {
                 id="phone"
                 name="phone"
                 required
+                maxLength={30}
+                minLength={8}
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="Nhập số điện thoại"
@@ -201,6 +172,8 @@ const ContactPage = () => {
                 id="note"
                 name="note"
                 rows={4}
+                required
+                maxLength={4000}
                 value={formData.note}
                 onChange={handleChange}
                 placeholder="Nhập nội dung cần tư vấn..."
@@ -208,9 +181,9 @@ const ContactPage = () => {
 
               {/* Submit Button */}
               <div className="flex justify-end pt-2 mt-auto">
-                <Button type="submit" variant="primary" size="lg">
+                <Button type="submit" variant="primary" size="lg" disabled={isSending}>
                   <Send className="w-4 h-4" />
-                  Gửi Yêu Cầu
+                  {isSending ? 'Đang gửi…' : 'Gửi Yêu Cầu'}
                 </Button>
               </div>
             </form>

@@ -46,6 +46,9 @@ model QuizAttempt {
   petId   String?
   pet     UserPet? @relation(fields: [petId], references: [id], onDelete: SetNull)
   petRewards PetReward[]
+  activityId String?
+  activity LearningActivity? @relation(fields:[activityId], references:[id], onDelete:SetNull)
+  violations ExamViolation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -54,6 +57,7 @@ model QuizAttempt {
   @@index([userId])
   @@index([mode])
   @@index([status])
+  @@index([activityId,userId])
 }
 
 model UserAnswer {

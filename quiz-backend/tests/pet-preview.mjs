@@ -18,7 +18,6 @@ if (!/^pet_preview_[a-f0-9]{32}$/.test(schema))
 const admin = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await admin.connect();
 await admin.query(`CREATE SCHEMA "${schema}"`);
-await admin.query("SELECT set_config('search_path', $1, false)", [schema]);
 const sql = execFileSync(
   process.execPath,
   [
@@ -32,14 +31,11 @@ const sql = execFileSync(
   ],
   { encoding: "utf8" },
 );
-await admin.query(sql.replaceAll('"public"', `"${schema}"`));
+await admin.query(`BEGIN; SET LOCAL search_path TO "${schema}"; ${sql.replaceAll('"public"', `"${schema}"`)} COMMIT;`).catch(async error => { await admin.query("ROLLBACK"); throw error; });
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-pool.on("connect", (client) => {
-  void client.query("SELECT set_config('search_path', $1, false)", [schema]);
-});
 const db = new PrismaClient({ adapter: new PrismaPg(pool, { schema }) });
-const petService = createPetService(db),
-  attempts = createAttemptService(db);
+const petService = createPetService(db, schema),
+  attempts = createAttemptService(db, schema);
 const user = await db.user.create({
   data: {
     email: "pet-preview@example.invalid",

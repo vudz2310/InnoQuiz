@@ -1,8 +1,18 @@
-import { prisma } from "../config/DB.js";
+import { prisma, databaseSchema } from "../config/DB.js";
+import { assertQuizDefinitionEditable } from '../domain/quiz-integrity.js';
+import { createQuizService } from './quiz.service.js';
 import { StatusCodes } from "http-status-codes";
 import ApiError from "../utils/ApiError.js";
 
-export const quizSectionService = {
+export function createQuizSectionService(prismaClient = prisma) {
+  const prisma=prismaClient;
+  const quizService=createQuizService(prisma);
+  const editDefinition=(quizId,write)=>prisma.$transaction(async tx=>{
+  await assertQuizDefinitionEditable(tx,quizId,databaseSchema);
+  return write(tx);
+});
+
+return {
   /**
    * Tạo phần mới cho đề thi
    */
@@ -29,7 +39,7 @@ export const quizSectionService = {
       ? parseInt(data.order, 10)
       : (quiz.sections[0]?.order ? quiz.sections[0].order + 1 : 1);
 
-    const section = await prisma.quizSection.create({
+    const section = await editDefinition(quizId,tx=>tx.quizSection.create({
       data: {
         quizId,
         title: title.trim(),
@@ -41,7 +51,7 @@ export const quizSectionService = {
           include: { answers: true },
         },
       },
-    });
+    }));
 
     return section;
   },
@@ -50,48 +60,10 @@ export const quizSectionService = {
    * Lấy danh sách tất cả các phần trong đề thi
    */
   async getSectionsByQuizId(quizId, currentUserId = null) {
-    const quiz = await prisma.quiz.findUnique({
-      where: { id: quizId },
-      select: { id: true, authorId: true, status: true },
-    });
-
-    if (!quiz) {
-      throw new ApiError(StatusCodes.NOT_FOUND, "Không tìm thấy đề thi");
-    }
-
-    const isAuthor = currentUserId && quiz.authorId === currentUserId;
-
-    if (quiz.status === "DRAFT" && !isAuthor) {
-      throw new ApiError(StatusCodes.FORBIDDEN, "Bạn không có quyền xem bản nháp này");
-    }
-
-    const sections = await prisma.quizSection.findMany({
-      where: { quizId },
-      orderBy: { order: "asc" },
-      include: {
-        questions: {
-          orderBy: { order: "asc" },
-          include: {
-            answers: {
-              orderBy: { order: "asc" },
-              include: { media: { orderBy: { order: "asc" } } },
-            },
-          },
-        },
-      },
-    });
-
-    if (!isAuthor) {
-      return sections.map((sec) => ({
-        ...sec,
-        questions: sec.questions.map((q) => ({
-          ...q,
-          answers: q.answers.map(({ isCorrect, ...rest }) => rest),
-        })),
-      }));
-    }
-
-    return sections;
+    const actor=currentUserId?await prisma.user.findUnique({where:{id:currentUserId},select:{id:true,role:true,majorId:true,status:true}}):null;
+    const current=actor?.status==='ACTIVE'?actor:null;
+    const quiz=await quizService.getQuizById(quizId,current?.id,current?.role,current?.majorId);
+    return quiz.sections;
   },
 
   /**
@@ -125,7 +97,7 @@ export const quizSectionService = {
       updateData.order = parseInt(data.order, 10);
     }
 
-    const updated = await prisma.quizSection.update({
+    const updated = await editDefinition(section.quizId,tx=>tx.quizSection.update({
       where: { id: sectionId },
       data: updateData,
       include: {
@@ -134,7 +106,7 @@ export const quizSectionService = {
           include: { answers: true },
         },
       },
-    });
+    }));
 
     return updated;
   },
@@ -156,9 +128,9 @@ export const quizSectionService = {
       throw new ApiError(StatusCodes.FORBIDDEN, "Bạn không có quyền xóa phần thi này");
     }
 
-    await prisma.quizSection.delete({
+    await editDefinition(section.quizId,tx=>tx.quizSection.delete({
       where: { id: sectionId },
-    });
+    }));
 
     return { success: true, message: "Xóa phần thi thành công" };
   },
@@ -183,14 +155,14 @@ export const quizSectionService = {
       throw new ApiError(StatusCodes.BAD_REQUEST, "Danh sách thứ tự phần không hợp lệ");
     }
 
-    await prisma.$transaction(
+    await editDefinition(quizId,tx=>Promise.all(
       sectionOrders.map((item, idx) =>
-        prisma.quizSection.update({
-          where: { id: item.id },
+        tx.quizSection.update({
+          where: { id: item.id,quizId },
           data: { order: item.order !== undefined ? item.order : idx + 1 },
         })
       )
-    );
+    ));
 
     return await this.getSectionsByQuizId(quizId, authorId);
   },
@@ -216,17 +188,17 @@ export const quizSectionService = {
       throw new ApiError(StatusCodes.BAD_REQUEST, "Danh sách thứ tự câu hỏi không hợp lệ");
     }
 
-    await prisma.$transaction(
+    await editDefinition(section.quizId,tx=>Promise.all(
       questionOrders.map((item, idx) =>
-        prisma.question.update({
-          where: { id: item.id },
+        tx.question.update({
+          where: { id: item.id,quizId:section.quizId,sectionId },
           data: {
             sectionId,
             order: item.order !== undefined ? item.order : idx + 1,
           },
         })
       )
-    );
+    ));
 
     return await prisma.quizSection.findUnique({
       where: { id: sectionId },
@@ -275,15 +247,17 @@ export const quizSectionService = {
 
     const finalOrder = newOrder !== null ? newOrder : maxOrder + 1;
 
-    const updated = await prisma.question.update({
+    const updated = await editDefinition(question.quizId,tx=>tx.question.update({
       where: { id: questionId },
       data: {
         sectionId: targetSectionId || null,
         order: finalOrder,
       },
       include: { answers: true },
-    });
+    }));
 
     return updated;
   },
-};
+  };
+}
+export const quizSectionService=createQuizSectionService();

@@ -14,7 +14,7 @@ const hashToken = (token) => {
 /**
  * Khởi tạo phiên đăng nhập mới cho người dùng
  */
-export const createSession = async ({ userId, refreshToken, req }) => {
+export const createSession = async ({ userId, refreshToken, req, sessionId }) => {
   try {
     const rawIp = extractClientIp(req);
     const deviceInfo = extractDeviceInfo(req);
@@ -25,6 +25,7 @@ export const createSession = async ({ userId, refreshToken, req }) => {
 
     const session = await prisma.userSession.create({
       data: {
+        ...(sessionId ? { id: sessionId } : {}),
         userId,
         refreshTokenHash: tokenHash,
         ipAddress: rawIp,
@@ -39,8 +40,7 @@ export const createSession = async ({ userId, refreshToken, req }) => {
 
     return session;
   } catch (error) {
-    console.error("[SessionService] Failed to create session:", error);
-    return null;
+    throw new ApiError(503, "Không thể tạo phiên đăng nhập. Vui lòng thử lại sau.");
   }
 };
 
@@ -75,7 +75,7 @@ export const getUserSessions = async (userId, currentRefreshToken = null) => {
       browser: s.browserName || "Trình duyệt",
       os: s.osName || "Hệ điều hành",
       deviceInfo: `${s.browserName || "Trình duyệt"} trên ${s.osName || "Hệ điều hành"} (${s.deviceName || "Desktop"})`,
-      ipAddress: s.ipAddress || "127.0.0.1",
+      ipAddress: maskedIp,
       isCurrent: currentTokenHash ? s.refreshTokenHash === currentTokenHash : false,
       lastActiveAt: s.lastActiveAt,
       createdAt: s.createdAt,

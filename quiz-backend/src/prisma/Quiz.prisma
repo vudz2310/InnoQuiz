@@ -42,4 +42,6 @@ model Quiz {
   sections  QuizSection[]
   attempts  QuizAttempt[]
   tags      QuizTag[]
+  activities LearningActivity[]
+  favorites Favorite[]
 }

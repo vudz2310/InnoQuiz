@@ -1,4 +1,5 @@
-import { prisma } from "../config/DB.js";
+import { prisma, databaseSchema } from "../config/DB.js";
+import { Prisma } from '@prisma/client';
 import ApiError from "../utils/ApiError.js";
 import { PET_SPECIES, presentPet, XP_PER_CORRECT } from "../domain/pets.js";
 
@@ -31,7 +32,9 @@ export async function ensureActivePet(tx, userId) {
   return owl;
 }
 
-export function createPetService(db = prisma) {
+export function createPetService(db = prisma, schema = databaseSchema) {
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schema)) throw new Error('Invalid schema');
+  const users = Prisma.raw(`"${schema}"."User"`), ownedPets = Prisma.raw(`"${schema}"."UserPet"`);
   function checkSpecies(species) {
     if (!PET_SPECIES.some((item) => item.id === species))
       throw new ApiError(400, "Loài pet không hợp lệ");
@@ -98,8 +101,8 @@ export function createPetService(db = prisma) {
         WITH scores AS (
           SELECT u."id", COALESCE(NULLIF(TRIM(u."name"), ''), 'Người học ẩn danh') AS "name",
             a."species", COALESCE(SUM(p."xp"), 0)::int AS "xp"
-          FROM "User" u JOIN "UserPet" p ON p."userId" = u."id"
-          LEFT JOIN "UserPet" a ON a."id" = u."activePetId"
+          FROM ${users} u JOIN ${ownedPets} p ON p."userId" = u."id"
+          LEFT JOIN ${ownedPets} a ON a."id" = u."activePetId"
           WHERE u."status" = 'ACTIVE'
           GROUP BY u."id", u."name", a."species"
         ), ranked AS (SELECT *, RANK() OVER (ORDER BY "xp" DESC)::int AS "rank" FROM scores)
@@ -107,7 +110,7 @@ export function createPetService(db = prisma) {
       const mine = await db.$queryRaw`
         WITH scores AS (
           SELECT u."id", COALESCE(SUM(p."xp"), 0)::int AS "xp"
-          FROM "User" u JOIN "UserPet" p ON p."userId" = u."id" WHERE u."status" = 'ACTIVE' GROUP BY u."id"
+          FROM ${users} u JOIN ${ownedPets} p ON p."userId" = u."id" WHERE u."status" = 'ACTIVE' GROUP BY u."id"
         ), ranked AS (SELECT *, RANK() OVER (ORDER BY "xp" DESC)::int AS "rank" FROM scores)
         SELECT * FROM ranked WHERE "id" = ${userId}`;
       const total =

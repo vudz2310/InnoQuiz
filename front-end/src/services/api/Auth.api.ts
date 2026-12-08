@@ -17,6 +17,15 @@ export interface VerifyEmailPayload {
 }
 
 export const authApi = {
+  async forgotPassword(email: string) {
+    const { data } = await publicApi.post<{ message: string }>("/auth/forgot-password", { email });
+    return data;
+  },
+
+  async resetPassword(token: string, password: string) {
+    const { data } = await publicApi.post<{ message: string }>("/auth/reset-password", { token, password });
+    return data;
+  },
   async login(email: string, password: string) {
     const { data } = await publicApi.post("/auth/login", {
       email,

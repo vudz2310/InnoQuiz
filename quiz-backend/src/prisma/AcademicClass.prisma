@@ -17,4 +17,5 @@ model AcademicClass {
 
   major    Major  @relation(fields: [majorId], references: [id], onDelete: Restrict)
   students User[]
+  activities LearningActivity[]
 }

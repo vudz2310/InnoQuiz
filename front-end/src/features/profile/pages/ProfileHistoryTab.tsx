@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { attemptApi } from "../../../services/api/Attempt.api";
 import type { HistoryItem } from "../../../types/attempt.types";
-import { Clock, Loader2, ArrowRight, CheckCircle2, XCircle, Calendar, Award } from "lucide-react";
+import { Clock, Loader2, ArrowRight, CheckCircle2, XCircle, Calendar } from "lucide-react";
 
 export default function ProfileHistoryTab() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -77,6 +77,7 @@ export default function ProfileHistoryTab() {
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
                 {history.map((item) => {
+                  const withheld = item.resultsReleased === false;
                   const score10 = Math.round((item.score / 10) * 10) / 10;
                   const isPassed = item.score >= 50;
 
@@ -104,15 +105,15 @@ export default function ProfileHistoryTab() {
                       <td className="py-3.5 px-4 text-xs">
                         <span
                           className={`font-black ${
-                            isPassed ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+                            withheld ? "text-slate-500" : isPassed ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
                           }`}
                         >
-                          {score10} / 10
+                          {withheld ? "Chờ công bố" : `${score10} / 10`}
                         </span>
-                        <span className="text-[10px] text-slate-400 ml-1">({item.score}%)</span>
+                        {!withheld && <span className="text-[10px] text-slate-400 ml-1">({item.score}%)</span>}
                       </td>
                       <td className="py-3.5 px-4 text-xs font-medium text-[#475569] dark:text-slate-300">
-                        {item.correctAnswers} / {item.totalQuestions} câu
+                        {withheld ? "—" : `${item.correctAnswers} / ${item.totalQuestions} câu`}
                       </td>
                       <td className="py-3.5 px-4 text-xs font-medium text-[#64748B] dark:text-slate-400">
                         {item.finishedAt
@@ -139,7 +140,8 @@ export default function ProfileHistoryTab() {
           {/* 2. MOBILE VIEW: VERTICAL TIMELINE / CARD LIST (Màn hình < 768px chống tràn ngang) */}
           <div className="md:hidden space-y-3">
             {history.map((item, idx) => {
-              const score10 = Math.round((item.score / 10) * 10) / 10;
+              const withheld = item.resultsReleased === false;
+                  const score10 = Math.round((item.score / 10) * 10) / 10;
               const isPassed = item.score >= 50;
               const completedDate = item.finishedAt
                 ? new Date(item.finishedAt).toLocaleDateString("vi-VN")
@@ -156,7 +158,7 @@ export default function ProfileHistoryTab() {
                     <div className="flex items-center gap-2 min-w-0">
                       <div
                         className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                          isPassed ? "bg-emerald-500 ring-4 ring-emerald-100 dark:ring-emerald-950" : "bg-red-500 ring-4 ring-red-100 dark:ring-red-950"
+                          withheld ? "bg-slate-300 dark:bg-slate-600" : isPassed ? "bg-emerald-500 ring-4 ring-emerald-100 dark:ring-emerald-950" : "bg-red-500 ring-4 ring-red-100 dark:ring-red-950"
                         }`}
                       />
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
@@ -166,12 +168,12 @@ export default function ProfileHistoryTab() {
 
                     <span
                       className={`text-xs font-black shrink-0 px-2 py-0.5 rounded-lg ${
-                        isPassed
+                        withheld ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" : isPassed
                           ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
                           : "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300"
                       }`}
                     >
-                      {score10}/10 ({item.score}%)
+                      {withheld ? "Chờ công bố" : `${score10}/10 (${item.score}%)`}
                     </span>
                   </div>
 
@@ -189,12 +191,12 @@ export default function ProfileHistoryTab() {
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
-                      {isPassed ? (
+                      {!withheld && (isPassed ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                       ) : (
                         <XCircle className="w-3.5 h-3.5 text-red-500" />
-                      )}
-                      {item.correctAnswers}/{item.totalQuestions} đúng
+                      ))}
+                      {withheld ? "Đã ghi nhận bài nộp" : `${item.correctAnswers}/${item.totalQuestions} đúng`}
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:converter": "node scripts/converter-golden.test.mjs",
     "test:unit": "node scripts/converter-unit.test.mjs",
-    "test:pet": "node scripts/pet-progress.test.mjs && node scripts/floating-pet.test.mjs"
+    "test:pet": "node scripts/pet-progress.test.mjs && node scripts/floating-pet.test.mjs",
+    "test:web": "node scripts/activity-session.test.mjs && node scripts/quiz-discovery.test.mjs && node scripts/room-sharing.test.mjs && node scripts/searchable-select.test.mjs && node scripts/room-qr.test.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
@@ -24,6 +25,7 @@
     "lucide-react": "^1.31.0",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^4.10.38",
+    "qrcode": "^1.5.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-redux": "^9.3.0",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.13.3",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@types/three": "^0.187.0",
@@ -43,6 +46,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
+    "jsqr": "^1.4.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.65.0",
     "vite": "^8.2.0"

@@ -7,6 +7,8 @@ import ApiError from "../utils/ApiError.js";
 import { otpService } from "./otp.service.js";
 import { sessionService } from "./session.service.js";
 import { recordSecurityEvent } from "./security.service.js";
+import { randomUUID } from 'node:crypto';
+import { validateRefreshSession, validateSessionUser } from './sessionValidation.service.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -373,6 +375,7 @@ const login = async ({ email, password, req }) => {
   const normalizedRole = user.role === "USER" ? "STUDENT" : user.role;
 
   const tokenPayload = {
+    sessionId: randomUUID(),
     id: user.id,
     email: user.email,
     name: user.name,
@@ -396,6 +399,7 @@ const login = async ({ email, password, req }) => {
 
   // Tạo bản ghi UserSession
   await sessionService.createSession({
+    sessionId: tokenPayload.sessionId,
     userId: user.id,
     refreshToken,
     req,
@@ -494,6 +498,8 @@ const refreshToken = async (token) => {
       );
     }
 
+    const session = await validateRefreshSession(prisma, token, userInfo);
+    await validateSessionUser(prisma, { ...userInfo, sessionId: session.id });
     // Lấy thông tin mới nhất từ DB
     const freshUser = await prisma.user.findUnique({
       where: { id: userInfo.id },
@@ -504,6 +510,7 @@ const refreshToken = async (token) => {
       userInfo.role;
 
     const tokenPayload = {
+      sessionId: session.id,
       id: userInfo.id,
       email: userInfo.email,
       name: userInfo.name,

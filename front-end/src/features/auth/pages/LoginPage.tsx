@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { setUser } from "../../../store/slices/auth.slice";
 import { Button, Input } from "../../../components/ui";
@@ -11,7 +11,10 @@ import { useNotification } from "../../../components/Notification";
 import { getProfile } from "../../../services/api/User.api";
 import logo from "../../../assets/images/logo_quiz.png";
 
+import { roomReturnPath } from "../../activities/roomSharing";
+
 export default function LoginPage() {
+  const [loginParams] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
@@ -83,7 +86,10 @@ export default function LoginPage() {
         type: "system",
       });
 
-      if (role === "ADMIN") {
+      const roomReturn = roomReturnPath(loginParams.toString());
+      if (roomReturn) {
+        navigate(roomReturn, { replace: true });
+      } else if (role === "ADMIN") {
         navigate("/admin", { replace: true });
       } else if (role === "TEACHER") {
         navigate("/teacher", { replace: true });
@@ -313,31 +319,18 @@ export default function LoginPage() {
                     {errors.password}
                   </p>
                 )}
-                <a
-                  href="#forgot"
+                <Link
+                  to="/forgot-password"
                   className="flex justify-end text-xs font-semibold text-[#4F46E5] dark:text-indigo-400 hover:text-[#4338CA] dark:hover:text-indigo-300 mt-2"
                 >
                   Quên mật khẩu?
-                </a>
+                </Link>
               </div>
 
               <Button type="submit" fullWidth size="lg" disabled={loading}>
                 {loading ? "Đang đăng nhập..." : "Đăng nhập"}
               </Button>
             </form>
-
-            <div className="flex items-center gap-4 my-6">
-              <div className="h-px flex-1 bg-[#E2E8F0] dark:bg-slate-800" />
-              <span className="text-xs text-[#94A3B8] dark:text-slate-500 uppercase tracking-wider font-medium">
-                hoặc
-              </span>
-              <div className="h-px flex-1 bg-[#E2E8F0] dark:bg-slate-800" />
-            </div>
-
-            <Button type="button" variant="outline" fullWidth size="md">
-              <span className="font-bold text-sm text-[#EF4444]">G</span>
-              Tiếp tục với Google
-            </Button>
 
             <p className="text-center text-sm text-[#475569] dark:text-slate-400 mt-8">
               Chưa có tài khoản?{" "}

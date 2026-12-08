@@ -14,12 +14,12 @@ export function Footer() {
                 Sẵn sàng chinh phục kiến thức?
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-6 text-[#475569] dark:text-slate-400">
-                Tham gia Inno Quiz và bắt đầu luyện tập với hàng nghìn câu hỏi trắc nghiệm ngay hôm nay.
+                Khám phá các đề đã xuất bản và chọn nội dung phù hợp với mục tiêu học tập của bạn.
               </p>
             </div>
 
             <a
-              href="/quiz"
+              href="/explore"
               className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#4F46E5] px-6 text-sm font-semibold text-white shadow-xs transition hover:bg-[#4338CA]"
             >
               Bắt đầu ngay

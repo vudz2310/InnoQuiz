@@ -18,4 +18,7 @@ model Major {
   classes    AcademicClass[]
   students   User[]
   quizMajors QuizMajor[]
+  categories Category[]
+  facultyId String?
+  faculty Faculty? @relation(fields:[facultyId], references:[id], onDelete:SetNull)
 }

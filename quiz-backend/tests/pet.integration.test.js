@@ -21,9 +21,6 @@ test(
     let db;
     try {
       await admin.query(`CREATE SCHEMA "${schema}"`);
-      await admin.query("SELECT set_config('search_path', $1, false)", [
-        schema,
-      ]);
       const sql = execFileSync(
         process.execPath,
         [
@@ -37,19 +34,14 @@ test(
         ],
         { encoding: "utf8" },
       );
-      await admin.query(sql.replaceAll('"public"', `"${schema}"`));
+      await admin.query(`BEGIN; SET LOCAL search_path TO "${schema}"; ${sql.replaceAll('"public"', `"${schema}"`)} COMMIT;`).catch(async error => { await admin.query("ROLLBACK"); throw error; });
       const pool = new pg.Pool({
         connectionString: process.env.DATABASE_URL,
         max: 8,
       });
-      pool.on("connect", (client) => {
-        void client.query("SELECT set_config('search_path', $1, false)", [
-          schema,
-        ]);
-      });
       db = new PrismaClient({ adapter: new PrismaPg(pool, { schema }) });
-      const pets = createPetService(db),
-        attempts = createAttemptService(db);
+    const pets = createPetService(db, schema),
+        attempts = createAttemptService(db, schema);
       const user = await db.user.create({
         data: {
           email: "learner@test.invalid",
@@ -278,34 +270,48 @@ test(
         },
       );
       await t.test(
-        "late answers and direct late submissions expire without XP",
+        "late answers, direct submissions and reconnects grade saved answers without late credit or XP",
         async () => {
-          for (const operation of ["save", "submit"]) {
+          for (const operation of ["save", "submit", "reconnect"]) {
             const session = await attempts.startSession(user.id, {
               quizId: quiz.id,
               mode: "MOCK_EXAM",
+            });
+            await attempts.saveAnswer(user.id, session.sessionId, {
+              questionId: q1.id,
+              answerId: answer(q1),
             });
             await db.quizAttempt.update({
               where: { id: session.sessionId },
               data: { duration: 1, startedAt: new Date(Date.now() - 60000) },
             });
-            const response =
-              operation === "save"
-                ? attempts.saveAnswer(user.id, session.sessionId, {
-                    questionId: q1.id,
-                    answerId: answer(q1),
-                  })
-                : attempts.submitSession(user.id, session.sessionId, [
-                    { questionId: q1.id, answerId: answer(q1) },
-                  ]);
-            await assert.rejects(response, (e) => e.statusCode === 400);
+            let result;
+            if (operation === 'save') {
+              await assert.rejects(attempts.saveAnswer(user.id, session.sessionId, {
+                questionId: q2.id, answerId: answer(q2),
+              }), (e) => e.statusCode === 400);
+              result = await attempts.getSession(user.id, session.sessionId);
+            } else if (operation === 'submit') {
+              result = await attempts.submitSession(user.id, session.sessionId, [
+                { questionId: q1.id, answerId: wrong },
+                { questionId: q2.id, answerId: answer(q2) },
+              ]);
+            } else {
+              result = await attempts.getSession(user.id, session.sessionId);
+            }
+            assert.equal(result.correctAnswers, 1);
+            assert.equal(result.unanswered, 2);
+            assert.equal(result.score, 33);
+            assert.equal(result.petXpEarned, 0);
+            assert.equal(result.questionResults.find(item => item.questionId === q1.id).selectedAnswerId, answer(q1));
+            assert.equal(result.questionResults.find(item => item.questionId === q2.id).selectedAnswerId, null);
             assert.equal(
               (
                 await db.quizAttempt.findUnique({
                   where: { id: session.sessionId },
                 })
               ).status,
-              "EXPIRED",
+              "COMPLETED",
             );
             assert.equal(
               await db.petReward.count({

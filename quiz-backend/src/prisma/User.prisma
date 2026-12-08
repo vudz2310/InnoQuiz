@@ -36,4 +36,11 @@ model User {
   pets              UserPet[] @relation("OwnedPets")
   activePetId       String?
   activePet         UserPet? @relation("ActivePet", fields: [activePetId], references: [id], onDelete: SetNull)
+  teachingClasses StudyClass[] @relation("StudyClassTeacher")
+  studyMemberships StudyClassMember[]
+  teachingActivities LearningActivity[] @relation("ActivityTeacher")
+  favorites Favorite[]
+  featureRequests FeatureRequest[]
+  featureVotes FeatureVote[]
+  passwordReset PasswordReset?
 }

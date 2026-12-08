@@ -615,13 +615,13 @@ export default function RegisterPage() {
                   />
                   <span className="text-xs text-[#64748B] dark:text-slate-400 leading-5">
                     Tôi đồng ý với{" "}
-                    <span className="text-[#4F46E5] dark:text-indigo-400 font-semibold">
+                    <Link to="/terms" className="text-[#4F46E5] dark:text-indigo-400 font-semibold">
                       Điều khoản sử dụng
-                    </span>{" "}
+                    </Link>{" "}
                     và{" "}
-                    <span className="text-[#4F46E5] dark:text-indigo-400 font-semibold">
-                      Chính sách đào tạo HUBT
-                    </span>
+                    <Link to="/privacy" className="text-[#4F46E5] dark:text-indigo-400 font-semibold">
+                      Chính sách quyền riêng tư
+                    </Link>
                   </span>
                 </label>
                 {errors.agree && (

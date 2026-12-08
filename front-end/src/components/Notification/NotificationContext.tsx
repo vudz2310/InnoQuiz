@@ -6,43 +6,7 @@ import type {
   ToastType,
 } from "./types";
 
-const initialNotifications: NotificationItemData[] = [
-  {
-    id: "notif-1",
-    title: "Bộ đề thi mới đã mở!",
-    message: "Bộ đề trắc nghiệm Tiếng Anh B1 VSTEP vừa được cập nhật với 50 câu hỏi mới.",
-    createdAt: "5 phút trước",
-    isRead: false,
-    type: "quiz",
-    link: "/news",
-    actionText: "Làm bài ngay",
-  },
-  {
-    id: "notif-2",
-    title: "Chúc mừng thành tích!",
-    message: "Bạn đã hoàn thành xuất sắc bài thi thử Tin Học Đại Cương với điểm số 9.5/10.",
-    createdAt: "1 giờ trước",
-    isRead: false,
-    type: "achievement",
-    link: "/profile",
-  },
-  {
-    id: "notif-3",
-    title: "Bảo trì hệ thống định kỳ",
-    message: "Hệ thống InnoQuiz HUBT sẽ bảo trì nâng cấp máy chủ từ 00:00 đến 02:00 ngày mai.",
-    createdAt: "3 giờ trước",
-    isRead: true,
-    type: "system",
-  },
-  {
-    id: "notif-4",
-    title: "Nhắc nhở học tập hàng tuần",
-    message: "Đừng quên hoàn thành bài luyện tập tuần này để duy trì chuỗi học 7 ngày nhé!",
-    createdAt: "1 ngày trước",
-    isRead: true,
-    type: "reminder",
-  },
-];
+const initialNotifications: NotificationItemData[] = [];
 
 const NotificationContext = createContext<NotificationContextType | undefined>(
   undefined

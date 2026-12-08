@@ -450,7 +450,7 @@ const QuizDetailPage: React.FC = () => {
                         <div className="space-y-4">
                           {secQuestions.map((q, idx) => {
                             const isExpanded = expandedQuestions[q.id] !== false;
-                            const questionDisplayNum = q.order || idx + 1;
+                            const questionDisplayNum = idx + 1;
 
                             return (
                               <div

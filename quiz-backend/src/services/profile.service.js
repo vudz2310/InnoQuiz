@@ -1,16 +1,8 @@
 import { StatusCodes } from "http-status-codes";
 import { prisma } from "../config/DB.js";
-import bcrypt from "bcrypt";
+import { changeAccountPassword } from './accountPassword.service.js';
 import ApiError from "../utils/ApiError.js";
-
-const ALLOWED_UPDATE_FIELDS = [
-  "name",
-  "email",
-  "avatar",
-  "studentCode",
-  "majorId",
-  "classId",
-];
+import { profileUpdateFields } from '../domain/profile.js';
 
 const getMyProfile = async (jwtDecoded) => {
   if (!jwtDecoded?.id) {
@@ -68,13 +60,7 @@ const updateProfile = async (jwtDecoded, payload) => {
     );
   }
 
-  const dataToUpdate = {};
-
-  for (const field of ALLOWED_UPDATE_FIELDS) {
-    if (payload[field] !== undefined) {
-      dataToUpdate[field] = payload[field];
-    }
-  }
+  const dataToUpdate = profileUpdateFields(payload);
 
   if (Object.keys(dataToUpdate).length === 0) {
     throw new ApiError(
@@ -109,28 +95,6 @@ const updateProfile = async (jwtDecoded, payload) => {
     } else {
       dataToUpdate.studentCode = null;
     }
-  }
-
-  if (dataToUpdate.email !== undefined) {
-    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const cleanEmail = String(dataToUpdate.email).trim().toLowerCase();
-
-    if (!EMAIL_REGEX.test(cleanEmail)) {
-      throw new ApiError(StatusCodes.BAD_REQUEST, "Email không hợp lệ");
-    }
-
-    const existingUser = await prisma.user.findUnique({
-      where: { email: cleanEmail },
-    });
-
-    if (existingUser && existingUser.id !== jwtDecoded.id) {
-      throw new ApiError(
-        StatusCodes.CONFLICT,
-        `Email ${cleanEmail} đã được sử dụng bởi tài khoản khác`,
-      );
-    }
-
-    dataToUpdate.email = cleanEmail;
   }
 
   // Cập nhật Ngành đào tạo
@@ -212,37 +176,8 @@ const updateProfile = async (jwtDecoded, payload) => {
   return updatedUser;
 };
 
-const changePassword = async (jwtDecoded, newPassword) => {
-  if (!jwtDecoded?.id) {
-    throw new ApiError(
-      StatusCodes.UNAUTHORIZED,
-      "Vui lòng đăng nhập để thực hiện chức năng này",
-    );
-  }
-
-  if (!newPassword || typeof newPassword !== "string") {
-    throw new ApiError(
-      StatusCodes.BAD_REQUEST,
-      "Mật khẩu mới không được để trống",
-    );
-  }
-
-  if (newPassword.length < 8) {
-    throw new ApiError(
-      StatusCodes.BAD_REQUEST,
-      "Mật khẩu mới phải có ít nhất 8 ký tự",
-    );
-  }
-
-  const hashPassword = await bcrypt.hash(newPassword, 10);
-
-  await prisma.user.update({
-    where: { id: jwtDecoded.id },
-    data: { password: hashPassword },
-  });
-
-  return { message: "Đổi mật khẩu thành công" };
-};
+const changePassword = (jwtDecoded, newPassword, currentPassword) =>
+  changeAccountPassword(prisma, jwtDecoded?.id, newPassword, currentPassword);
 
 const deleteAccount = async (jwtDecoded) => {
   if (!jwtDecoded?.id) {

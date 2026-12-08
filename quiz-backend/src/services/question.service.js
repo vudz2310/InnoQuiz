@@ -1,8 +1,11 @@
-import { prisma } from "../config/DB.js";
+import { prisma, databaseSchema } from "../config/DB.js";
+import { assertQuizDefinitionEditable } from '../domain/quiz-integrity.js';
 import { StatusCodes } from "http-status-codes";
 import ApiError from "../utils/ApiError.js";
 
-export const questionService = {
+export function createQuestionService(prismaClient = prisma) {
+  const prisma = prismaClient;
+  return {
   /**
    * Tạo câu hỏi mới cho Quiz (Kiểm tra authorId của Quiz)
    */
@@ -32,6 +35,7 @@ export const questionService = {
     const questionOrder = typeof order === "number" ? order : currentQuestionCount + 1;
 
     return await prisma.$transaction(async (tx) => {
+      await assertQuizDefinitionEditable(tx,quizId,databaseSchema);
       const newQuestion = await tx.question.create({
         data: {
           quizId,
@@ -88,6 +92,7 @@ export const questionService = {
     const { content, type, points, order, answers } = data;
 
     return await prisma.$transaction(async (tx) => {
+      await assertQuizDefinitionEditable(tx,question.quizId,databaseSchema);
       await tx.question.update({
         where: { id: questionId },
         data: {
@@ -146,10 +151,13 @@ export const questionService = {
       throw new ApiError(StatusCodes.FORBIDDEN, "Bạn không có quyền xóa câu hỏi này");
     }
 
-    await prisma.question.delete({
-      where: { id: questionId },
+    await prisma.$transaction(async tx=>{
+      await assertQuizDefinitionEditable(tx,question.quizId,databaseSchema);
+      await tx.question.delete({where:{id:questionId}});
     });
 
     return true;
   },
-};
+  };
+}
+export const questionService=createQuestionService();

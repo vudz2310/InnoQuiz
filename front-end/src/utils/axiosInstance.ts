@@ -5,7 +5,7 @@ import axios, {
 
 // 1. Instance dùng cho các API công khai (Đăng nhập, Đăng ký, Xem tin tức, Refresh Token)
 const publicApi = axios.create({
-  baseURL: import.meta.env.VITE_BASE_URL,
+  baseURL: import.meta.env.VITE_BASE_URL || '/v1',
   headers: {
     "Content-Type": "application/json",
   },
@@ -13,7 +13,7 @@ const publicApi = axios.create({
 
 // 2. Instance dùng cho các API bảo mật / riêng tư (Cần token)
 const privateApi = axios.create({
-  baseURL: import.meta.env.VITE_BASE_URL,
+  baseURL: import.meta.env.VITE_BASE_URL || '/v1',
   headers: {
     "Content-Type": "application/json",
   },

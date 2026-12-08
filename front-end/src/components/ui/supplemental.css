@@ -1,0 +1,325 @@
+/* Shared finish for the added learning and staff screens. Keep the established
+   slate/indigo palette and scope controls so existing pages retain their styles. */
+.supplemental-page {
+  --ui-surface: var(--color-surface);
+  --ui-soft: #f8fafc;
+  --ui-line: var(--color-border);
+  max-width: 1280px;
+  min-width: 0;
+  margin-inline: auto;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.dark .supplemental-page {
+  --ui-soft: #0b1220;
+  color-scheme: dark;
+}
+.supplemental-page.community-page,
+.supplemental-page.activity-standalone {
+  padding: 8px 24px 32px;
+}
+.supplemental-page > header {
+  margin-bottom: 24px;
+}
+.supplemental-page h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.supplemental-page h1 > svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: #4f46e5;
+}
+.dark .supplemental-page h1 > svg {
+  color: #a5b4fc;
+}
+.supplemental-page h2 {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.supplemental-page header p,
+.supplemental-page .ui-muted {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.supplemental-page header p {
+  margin-top: 6px;
+  max-width: 75ch;
+}
+.supplemental-page input:not([type="checkbox"]):not([type="radio"]),
+.supplemental-page select,
+.supplemental-page textarea {
+  min-height: 44px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-soft);
+  color: var(--color-text-primary);
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  min-width: 0;
+  max-width: 100%;
+  caret-color: #4f46e5;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.supplemental-page input::placeholder,
+.supplemental-page textarea::placeholder {
+  color: var(--color-text-muted);
+}
+.supplemental-page label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.supplemental-page label > input:not([type="checkbox"]):not([type="radio"]),
+.supplemental-page label > textarea,
+.supplemental-page label > select {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+  font-weight: 400;
+}
+.supplemental-page input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #4f46e5;
+  flex-shrink: 0;
+}
+.supplemental-page :is(button, .ui-button, .ui-primary):not(:where(.quiz-card *)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 15px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.supplemental-page :is(button, .ui-button):not(:where(.quiz-card *)):hover:not(:disabled) {
+  background: var(--ui-soft);
+  border-color: #a5b4fc;
+}
+.supplemental-page :is(.ui-primary, button[class*="bg-indigo-600"]) {
+  background: #4f46e5;
+  color: #fff;
+  border-color: #4f46e5;
+}
+.supplemental-page
+  :is(.ui-primary, button[class*="bg-indigo-600"]):hover:not(:disabled) {
+  background: #4338ca;
+  border-color: #4338ca;
+  color: #fff;
+}
+.supplemental-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.supplemental-page
+  :is(input, textarea, select, button, a, summary):focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 3px;
+}
+.supplemental-page :is(input, textarea, select):focus-visible {
+  border-color: #6366f1;
+}
+.supplemental-page .ui-toolbar,
+.supplemental-page .ui-panel,
+.supplemental-page article,
+.supplemental-page details,
+.supplemental-page .activity-card {
+  border: 1px solid var(--ui-line);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  padding: 20px;
+}
+.supplemental-page .ui-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+}
+.supplemental-page .ui-toolbar > label {
+  flex: 1;
+  min-width: 180px;
+}
+.supplemental-page .ui-panel > h2 {
+  margin-bottom: 16px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.supplemental-page .ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: var(--color-primary-light);
+  color: #4338ca;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.dark .supplemental-page .ui-badge {
+  color: #c7d2fe;
+}
+.supplemental-page .ui-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 48px 20px;
+  border: 1px dashed var(--ui-line);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+.supplemental-page .ui-empty > svg {
+  width: 36px;
+  height: 36px;
+  color: #818cf8;
+  margin-bottom: 4px;
+}
+.supplemental-page .ui-empty h2 {
+  color: var(--color-text-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+.supplemental-page .ui-empty p {
+  max-width: 55ch;
+}
+.supplemental-page [role="alert"] {
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 14px 16px;
+}
+.dark .supplemental-page [role="alert"] {
+  border-color: #7f1d1d;
+  background: #450a0a;
+  color: #fecaca;
+}
+.supplemental-page table {
+  border-collapse: collapse;
+  background: var(--ui-surface);
+}
+.supplemental-page th {
+  background: var(--ui-soft);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.supplemental-page :is(th, td) {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ui-line);
+}
+.supplemental-page td {
+  font-variant-numeric: tabular-nums;
+}
+.supplemental-page nav[aria-label^="Phân trang"],
+.supplemental-page .ui-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ui-line);
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.supplemental-page summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #4f46e5;
+}
+.dark .supplemental-page summary {
+  color: #a5b4fc;
+}
+.supplemental-page details[open] > summary {
+  border-bottom: 1px solid var(--ui-line);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+.supplemental-page .ui-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  background: var(--ui-soft);
+  border: 1px dashed var(--ui-line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.supplemental-page .ui-status {
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--ui-soft);
+  color: var(--color-text-secondary);
+}
+.supplemental-page .ui-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+}
+@media (max-width: 639px) {
+  .supplemental-page.community-page,
+  .supplemental-page.activity-standalone {
+    padding: 4px 16px 24px;
+  }
+  .supplemental-page > header {
+    align-items: start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .supplemental-page .ui-toolbar {
+    align-items: stretch;
+  }
+  .supplemental-page .ui-toolbar > input {
+    flex: 1 1 100%;
+  }
+  .supplemental-page .ui-panel,
+  .supplemental-page article,
+  .supplemental-page details,
+  .supplemental-page .activity-card {
+    padding: 16px;
+  }
+  .supplemental-page nav[aria-label^="Phân trang"] {
+    gap: 8px;
+  }
+  .supplemental-page nav[aria-label^="Phân trang"] button {
+    padding-inline: 10px;
+  }
+}
+
+.supplemental-page .ui-toolbar .relative > input { padding-left: 38px; }
+.supplemental-page .ui-toolbar > label:only-child { max-width: 320px; }
+
+.supplemental-page .date-time-field input[type=date] { padding-left: 36px; min-height:44px; }
+.supplemental-page .time-select > label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.supplemental-page .date-time-field .time-select > button { min-width:64px; padding-inline:10px; }

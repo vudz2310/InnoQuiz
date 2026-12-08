@@ -1,0 +1,74 @@
+model Faculty {
+  id          String @id @default(uuid())
+  code        String @unique
+  name        String
+  description String?
+  status      String @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  majors Major[]
+}
+
+model StudyClass {
+  id String @id @default(uuid())
+  code String @unique
+  name String
+  teacherId String
+  teacher User @relation("StudyClassTeacher", fields:[teacherId], references:[id])
+  categoryId String?
+  category Category? @relation(fields:[categoryId], references:[id], onDelete:SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  members StudyClassMember[]
+  activities LearningActivity[]
+  @@index([teacherId])
+}
+
+model StudyClassMember {
+  id String @id @default(uuid())
+  classId String
+  studyClass StudyClass @relation(fields:[classId], references:[id], onDelete:Cascade)
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  joinedAt DateTime @default(now())
+  @@unique([classId,userId])
+  @@index([userId])
+}
+
+model LearningActivity {
+  id String @id @default(uuid())
+  title String
+  description String?
+  quizId String
+  quiz Quiz @relation(fields:[quizId], references:[id])
+  teacherId String
+  teacher User @relation("ActivityTeacher", fields:[teacherId], references:[id])
+  classId String?
+  studyClass StudyClass? @relation(fields:[classId], references:[id], onDelete:Restrict)
+  academicClassId String?
+  academicClass AcademicClass? @relation(fields:[academicClassId], references:[id], onDelete:Restrict)
+  mode ExamMode @default(TEST)
+  status String @default("OPEN")
+  code String @unique
+  duration Int?
+  maxAttempts Int @default(1)
+  startAt DateTime?
+  dueAt DateTime?
+  showAnswers Boolean @default(false)
+  showAnswersAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  attempts QuizAttempt[]
+  @@index([teacherId])
+  @@index([classId,status])
+  @@index([academicClassId,status])
+}
+
+model ExamViolation {
+  id String @id @default(uuid())
+  attemptId String
+  attempt QuizAttempt @relation(fields:[attemptId], references:[id], onDelete:Cascade)
+  eventType String
+  createdAt DateTime @default(now())
+  @@index([attemptId,createdAt])
+}

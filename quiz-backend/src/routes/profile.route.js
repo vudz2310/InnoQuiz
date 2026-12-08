@@ -27,7 +27,7 @@ Router.route("/").get(
  * @swagger
  * /profile:
  *   patch:
- *     summary: Cập nhật thông tin cá nhân (name, avatar, email)
+ *     summary: Cập nhật tên, ảnh đại diện và thông tin học thuật (email chỉ đọc)
  *     tags: [Profile]
  *     security:
  *       - bearerAuth: []
@@ -42,15 +42,13 @@ Router.route("/").get(
  *                 type: string
  *               avatar:
  *                 type: string
- *               email:
- *                 type: string
  *     responses:
  *       200:
  *         description: Cập nhật thành công
  *       400:
  *         description: Dữ liệu không hợp lệ
  *       409:
- *         description: Email đã được sử dụng bởi tài khoản khác
+ *         description: Mã sinh viên đã được sử dụng bởi tài khoản khác
  */
 Router.route("/").patch(
   authMiddleware.authenticationUser,
@@ -61,7 +59,7 @@ Router.route("/").patch(
  * @swagger
  * /profile/password:
  *   patch:
- *     summary: Đổi mật khẩu (không yêu cầu nhập lại mật khẩu cũ theo quyết định hiện tại)
+ *     summary: Đổi mật khẩu bằng mật khẩu hiện tại và thu hồi mọi phiên đăng nhập
  *     tags: [Profile]
  *     security:
  *       - bearerAuth: []
@@ -73,8 +71,11 @@ Router.route("/").patch(
  *             type: object
  *             required:
  *               - newPassword
+ *               - currentPassword
  *             properties:
  *               newPassword:
+ *                 type: string
+ *               currentPassword:
  *                 type: string
  *     responses:
  *       200:

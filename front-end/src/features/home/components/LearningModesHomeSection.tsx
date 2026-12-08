@@ -13,7 +13,7 @@ const HOME_MODES = [
     color: "text-blue-600 dark:text-blue-400",
     bgIcon: "bg-blue-50 dark:bg-blue-950/60",
     borderHover: "hover:border-blue-400",
-    link: "/explore?mode=PRACTICE",
+    link: "/practice",
   },
   {
     id: "MOCK_EXAM",
@@ -25,7 +25,7 @@ const HOME_MODES = [
     color: "text-indigo-600 dark:text-indigo-400",
     bgIcon: "bg-indigo-50 dark:bg-indigo-950/60",
     borderHover: "hover:border-indigo-400",
-    link: "/explore?mode=MOCK_EXAM",
+    link: "/mock-exam",
   },
   {
     id: "TEST",
@@ -37,7 +37,7 @@ const HOME_MODES = [
     color: "text-emerald-600 dark:text-emerald-400",
     bgIcon: "bg-emerald-50 dark:bg-emerald-950/60",
     borderHover: "hover:border-emerald-400",
-    link: "/explore?mode=TEST",
+    link: "/explore?tab=tests",
   },
   {
     id: "ASSIGNMENT",
@@ -49,7 +49,7 @@ const HOME_MODES = [
     color: "text-amber-600 dark:text-amber-400",
     bgIcon: "bg-amber-50 dark:bg-amber-950/60",
     borderHover: "hover:border-amber-400",
-    link: "/explore?mode=ASSIGNMENT",
+    link: "/explore?tab=tests",
   },
   {
     id: "FLASHCARD",
@@ -61,7 +61,7 @@ const HOME_MODES = [
     color: "text-purple-600 dark:text-purple-400",
     bgIcon: "bg-purple-50 dark:bg-purple-950/60",
     borderHover: "hover:border-purple-400",
-    link: "/explore?mode=FLASHCARD",
+    link: "/flashcards",
   },
 ];
 

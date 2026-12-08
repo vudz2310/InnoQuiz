@@ -1,10 +1,12 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React from "react";
+import { useSelector } from "react-redux";
+import type { RootState } from "../../../store";
+import ActivityPage from "../../activities/ActivityPage";
+import { Link, useSearchParams } from "react-router-dom";
 import DashboardLayout from "../../../layouts/Dashboard";
 import { useQuizList } from "../hooks/useQuizList";
 import { QuizSearchBar } from "../components/QuizSearchBar";
 import { QuizFilter } from "../components/QuizFilter";
-import { useNotification } from "../../../components/Notification";
 import { QuizCard } from "../components/QuizCard";
 import { QuizPagination } from "../components/QuizPagination";
 import { QuizCardSkeleton } from "../components/QuizCardSkeleton";
@@ -33,6 +35,7 @@ export const QuizListPage: React.FC = () => {
     totalPages,
     search,
     selectedCategory,
+    selectedMajor,
     loading,
     categoriesLoading,
     error,
@@ -43,14 +46,18 @@ export const QuizListPage: React.FC = () => {
     refetchQuizzes,
   } = useQuizList();
 
-  const { showInfo } = useNotification();
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
-
-  const isFiltering = search.trim() !== "" || selectedCategory !== "";
-
-  // Slice quizzes for sections
-  const recentQuizzes = quizzes.slice(0, 4);
-  const favoriteQuizzes = quizzes.slice(2, 6);
+  const user = useSelector((state: RootState) => state.auth.user);
+  const [tabParams, setTabParams] = useSearchParams();
+  const requestedTab = tabParams.get("tab");
+  const activeTab: ActiveTab = requestedTab === "classes" || requestedTab === "tests" || requestedTab === "examRooms" ? requestedTab : "overview";
+  function setActiveTab(tab: ActiveTab) {
+    setTabParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (tab === "overview") next.delete("tab"); else next.set("tab", tab);
+      return next;
+    });
+  }
+  const isFiltering = search.trim() !== "" || selectedCategory !== "" || selectedMajor !== "";
 
   return (
     <DashboardLayout>
@@ -94,6 +101,7 @@ export const QuizListPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
+            aria-pressed={activeTab === "overview"}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "overview"
                 ? "bg-indigo-50 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-400 shadow-2xs border border-indigo-200/60 dark:border-indigo-800/40"
@@ -107,6 +115,7 @@ export const QuizListPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab("classes")}
+            aria-pressed={activeTab === "classes"}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "classes"
                 ? "bg-indigo-50 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-400 shadow-2xs border border-indigo-200/60 dark:border-indigo-800/40"
@@ -120,6 +129,7 @@ export const QuizListPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab("tests")}
+            aria-pressed={activeTab === "tests"}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "tests"
                 ? "bg-indigo-50 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-400 shadow-2xs border border-indigo-200/60 dark:border-indigo-800/40"
@@ -133,6 +143,7 @@ export const QuizListPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab("examRooms")}
+            aria-pressed={activeTab === "examRooms"}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "examRooms"
                 ? "bg-indigo-50 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-400 shadow-2xs border border-indigo-200/60 dark:border-indigo-800/40"
@@ -147,56 +158,17 @@ export const QuizListPage: React.FC = () => {
         {/* TAB 1: OVERVIEW (EduQuiz Sectioned Layout) */}
         {activeTab === "overview" && (
           <div className="space-y-10">
-            {/* Section A: Truy cập gần đây */}
-            {!isFiltering && !loading && recentQuizzes.length > 0 && (
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                    <History className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                    Truy cập gần đây
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const el = document.getElementById("all-quizzes-section");
-                      el?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                  >
-                    Xem thêm
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {recentQuizzes.map((quiz) => (
-                    <QuizCard key={`recent-${quiz.id}`} quiz={quiz} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Section B: Đề thi yêu thích & Đề xuất */}
-            {!isFiltering && !loading && favoriteQuizzes.length > 0 && (
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Heart className="w-5 h-5 text-rose-500 fill-rose-500/20" />
-                    Đề thi yêu thích & Đề xuất HUBT
-                  </h2>
-                  <Link
-                    to="/favorites"
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-                  >
-                    Xem thêm
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {favoriteQuizzes.map((quiz) => (
-                    <QuizCard key={`fav-${quiz.id}`} quiz={quiz} />
-                  ))}
-                </div>
-              </div>
+            {!isFiltering && user && (
+              <nav aria-label="Góc học tập của bạn" className="grid gap-4 sm:grid-cols-2">
+                <Link to="/history" className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 hover:border-indigo-400">
+                  <History className="w-6 h-6 text-indigo-600" />
+                  <span><strong className="block">Lịch sử làm bài</strong><span className="text-sm text-slate-500">Xem các lượt làm bài và kết quả của bạn.</span></span>
+                </Link>
+                <Link to="/favorites" className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 hover:border-rose-400">
+                  <Heart className="w-6 h-6 text-rose-500" />
+                  <span><strong className="block">Đề thi yêu thích</strong><span className="text-sm text-slate-500">Mở danh sách đề thi bạn đã lưu.</span></span>
+                </Link>
+              </nav>
             )}
 
             {/* Section C: Tất cả đề thi & Lọc chuyên mục */}
@@ -309,61 +281,15 @@ export const QuizListPage: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 2: LỚP HỌC TẬP */}
-        {activeTab === "classes" && (
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center max-w-lg mx-auto my-8">
-            <Users className="w-12 h-12 text-indigo-500 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
-              Lớp học phần HUBT
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
-              Bạn chưa tham gia lớp học phần nào. Nhập mã lớp do giảng viên cung cấp để tham gia làm bài tập và kiểm tra định kỳ.
-            </p>
-            <button
-              type="button"
-              onClick={() => showInfo("Tính năng lớp học", "Tính năng tham gia lớp học đang được đồng bộ với cổng đào tạo HUBT.")}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl cursor-pointer"
-            >
-              + Nhập mã tham gia lớp
-            </button>
+        {activeTab !== "overview" && (user ? (
+          <ActivityPage key={activeTab} embedded kind={activeTab === "classes" ? "classes" : activeTab === "tests" ? "assignments" : "rooms"} />
+        ) : (
+          <div className="my-8 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4">
+            <h2 className="text-lg font-bold">Đăng nhập để tham gia học tập</h2>
+            <p className="text-sm text-slate-500">Xem lớp học, bài kiểm tra và phòng thi của bạn sau khi đăng nhập.</p>
+            <Link to="/login" className="inline-flex rounded-xl bg-indigo-600 px-5 py-3 text-white font-semibold">Đăng nhập</Link>
           </div>
-        )}
-
-        {/* TAB 3: BÀI KIỂM TRA */}
-        {activeTab === "tests" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Danh sách bài kiểm tra học phần (Có tính điểm & hạn chót)
-              </h3>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {quizzes.map((quiz) => (
-                <QuizCard key={`test-${quiz.id}`} quiz={quiz} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: PHÒNG THI */}
-        {activeTab === "examRooms" && (
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center max-w-lg mx-auto my-8">
-            <DoorOpen className="w-12 h-12 text-purple-500 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
-              Phòng thi trực tuyến HUBT
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
-              Tham gia phòng thi chung với bộ đếm giờ đồng bộ và bảng xếp hạng trực tiếp theo thời gian thực.
-            </p>
-            <button
-              type="button"
-              onClick={() => showInfo("Phòng thi trực tuyến", "Phòng thi trực tuyến sẽ mở theo lịch thi học kỳ của trường.")}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl cursor-pointer"
-            >
-              Vào phòng thi thử nghiệm
-            </button>
-          </div>
-        )}
+        ))}
       </div>
     </DashboardLayout>
   );

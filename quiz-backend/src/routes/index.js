@@ -14,7 +14,13 @@ import { teacherRoute } from "./teacher.route.js";
 import { securityRoute } from "./security.route.js";
 import { petRoute } from "./pet.route.js";
 
+import { activityRoute } from './activity.route.js';
+import { communityRoute } from './community.route.js';
+import { workspaceRoute } from './workspace.route.js';
 const Router = express.Router();
+Router.use('/activities', activityRoute);
+Router.use('/community', communityRoute);
+Router.use('/workspace', workspaceRoute);
 Router.use("/auth", authRoute);
 Router.use("/profile", profileRoute);
 Router.use("/users", userRoute);

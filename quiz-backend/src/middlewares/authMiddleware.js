@@ -2,6 +2,8 @@ import { StatusCodes } from 'http-status-codes'
 import { JwtToken } from '../providers/JwtProviders.js'
 import ApiError from '../utils/ApiError.js'
 import { env } from '../utils/constants.js'
+import { prisma } from '../config/DB.js'
+import { validateSessionUser } from '../services/sessionValidation.service.js'
 
 const authenticationUser = async (req, res, next) => {
   try {
@@ -10,7 +12,8 @@ const authenticationUser = async (req, res, next) => {
     if (!accessToken) {
       return next(new ApiError(StatusCodes.UNAUTHORIZED, 'Unauthorized! (Token not found)'))
     }
-    const user = await JwtToken.verifyToken(accessToken, env.SECRETKEY_ACCESSTOKEN)
+    const payload = await JwtToken.verifyToken(accessToken, env.SECRETKEY_ACCESSTOKEN)
+    const user = await validateSessionUser(prisma, payload)
     if (!user) {
       return next(new ApiError(StatusCodes.UNAUTHORIZED, 'Unauthorized! (Invalid token)'))
     }
@@ -31,7 +34,8 @@ const optionalAuth = async (req, res, next) => {
   try {
     const accessToken = req.headers.authorization?.split(' ')[1]
     if (accessToken) {
-      const user = await JwtToken.verifyToken(accessToken, env.SECRETKEY_ACCESSTOKEN)
+      const payload = await JwtToken.verifyToken(accessToken, env.SECRETKEY_ACCESSTOKEN)
+      const user = await validateSessionUser(prisma, payload)
       if (user) {
         req.jwtDecoded = user
         req.user = user
