@@ -2,6 +2,8 @@
 
 Trạng thái: người dùng đã duyệt ngày 08/12/2026; triển khai trên nhánh `feature/pet`.
 
+Phần bổ sung được người dùng yêu cầu trực tiếp: pet nổi ở góc màn hình, kéo được, chạm để nhảy và hiện câu thoại, cổ vũ khi chọn đúng. Triển khai dùng pet đang chọn, lưu vị trí theo tài khoản, hỗ trợ cảm ứng/bàn phím và thu gọn. Lời cổ vũ nhận kết quả từ máy chủ; thi thử vẫn chỉ phản hồi sau khi nộp.
+
 ## Yêu cầu đã có
 
 Người dùng muốn pet đa dạng để chọn, nuôi bằng việc làm bài ôn tập/ôn thi, mỗi lần làm đúng được cộng XP, và có trang riêng cho pet cùng bảng xếp hạng. Mục tiêu là biến việc học thành tiến độ nuôi pet có thể nhìn thấy và so sánh.

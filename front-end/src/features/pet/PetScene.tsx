@@ -8,10 +8,16 @@ export default function PetScene({
   stage,
   species = "owl",
   large = false,
+  compact = false,
+  showControls = true,
+  jumpSignal = 0,
 }: {
   stage: number;
   species?: PetSpecies;
   large?: boolean;
+  compact?: boolean;
+  showControls?: boolean;
+  jumpSignal?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const celebrate = useRef<() => void>(() => {});
@@ -32,7 +38,17 @@ export default function PetScene({
     const fallbackElement = fallback.current;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 30);
-    camera.position.set(0, 0.5, species === "rabbit" ? 8.3 : 6.7);
+    camera.position.set(
+      0,
+      0.5,
+      compact
+        ? species === "rabbit"
+          ? 6.2
+          : 4.8
+        : species === "rabbit"
+          ? 8.3
+          : 6.7,
+    );
     camera.lookAt(0, 0.1, 0);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x7675b6, 2.5));
     const light = new THREE.DirectionalLight(0xffffff, 3);
@@ -151,14 +167,19 @@ export default function PetScene({
       if (fallbackElement) fallbackElement.hidden = false;
       celebrate.current = () => {};
     };
-  }, [stage, species]);
+  }, [stage, species, compact]);
+  useEffect(() => {
+    if (jumpSignal > 0) celebrate.current();
+  }, [jumpSignal]);
 
   return (
     <div
       className={
-        large
-          ? "relative h-64 w-64 shrink-0 sm:h-80 sm:w-80"
-          : "relative h-40 w-40 shrink-0 sm:h-48 sm:w-48"
+        compact
+          ? "relative h-36 w-36 shrink-0"
+          : large
+            ? "relative h-64 w-64 shrink-0 sm:h-80 sm:w-80"
+            : "relative h-40 w-40 shrink-0 sm:h-48 sm:w-48"
       }
     >
       <div ref={fallback} className="absolute inset-0 p-5" aria-hidden="true">
@@ -170,14 +191,16 @@ export default function PetScene({
         style={{ touchAction: "pan-y" }}
         aria-hidden="true"
       />
-      <button
-        type="button"
-        onClick={() => celebrate.current()}
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 min-h-11 px-4 py-2 text-xs font-medium text-indigo-700 shadow-sm focus-visible:outline-2 focus-visible:outline-indigo-600 dark:bg-slate-800 dark:text-indigo-200"
-        aria-label="Chơi với pet"
-      >
-        Chạm để chơi
-      </button>
+      {showControls && (
+        <button
+          type="button"
+          onClick={() => celebrate.current()}
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 min-h-11 px-4 py-2 text-xs font-medium text-indigo-700 shadow-sm focus-visible:outline-2 focus-visible:outline-indigo-600 dark:bg-slate-800 dark:text-indigo-200"
+          aria-label="Chơi với pet"
+        >
+          Chạm để chơi
+        </button>
+      )}
     </div>
   );
 }

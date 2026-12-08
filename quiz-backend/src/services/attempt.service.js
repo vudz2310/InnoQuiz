@@ -384,6 +384,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
         correctAnswerId: correctAnswer?.id || null,
         correctAnswerContent: correctAnswer?.content || null,
         petXpEarned,
+        petId: attempt.petId,
       };
     }
 
@@ -392,7 +393,7 @@ export function createAttemptService(prisma = defaultPrisma) { return {
       questionId,
       answerId: targetAnswerId,
       saved: true,
-      ...(attempt.mode === 'PRACTICE' ? { petXpEarned } : {}),
+      ...(attempt.mode === 'PRACTICE' ? { petXpEarned, petId: attempt.petId } : {}),
     };
     }, { timeout: 30000 });
     if (response.expired) throw new ApiError(400, 'Phiên thi đã hết thời gian làm bài');

@@ -2,6 +2,14 @@
 
 Trang `/pets` dành cho tài khoản đã đăng nhập, truy cập qua mục **Pet của tôi**. Sáu loài Cú/Mèo/Cáo/Thỏ/Gấu/Rồng giữ tiến độ riêng. Trang chủ giới thiệu pet; trang kết quả hiển thị đúng pet đã gắn với phiên học, kể cả khi đã chọn pet khác.
 
+## Pet đồng hành ở góc màn hình
+
+Pet đã chọn xuất hiện trên các trang khi đăng nhập, kể cả màn hình làm bài. Kéo trực tiếp pet bằng chuột/cảm ứng để di chuyển; khi đặt tiêu điểm bằng Tab, dùng phím mũi tên để đổi vị trí. Vị trí được lưu riêng theo tài khoản trên trình duyệt. Thanh công cụ trên pet đã được ẩn theo chỉnh sửa giao diện hiện tại; quản lý pet tại `/pets`. Nếu trình duyệt đã lưu trạng thái thu gọn từ trước, nút dấu chân hiện lại pet.
+
+Chạm hoặc nhấn Enter/Space để pet nhảy và hiện một câu thoại ngẫu nhiên, tránh lặp liền nhau. Khi máy chủ xác nhận câu đúng trong ôn tập, pet nhảy và cổ vũ; chỉ nói thêm +XP nếu máy chủ thực sự ghi thưởng. Không cổ vũ lặp lại cùng câu trong cùng phiên trình duyệt. Thi thử chỉ báo khi nộp bài. Pet của phiên được dùng khi cổ vũ, kể cả khi người dùng đã đổi bạn đồng hành.
+
+Lời thoại tự đóng sau 6,5 giây, có thông báo cho trình đọc màn hình; hoạt ảnh tôn trọng cài đặt giảm chuyển động. Vị trí được giới hạn trong màn hình và chừa thanh điều hướng dưới 1024px; khung thoại nằm trong vùng nhìn thấy cả khi dùng điện thoại nằm ngang. Đã kiểm tra kéo, lưu vị trí, phím mũi tên, thu gọn/hiện lại và cổ vũ từ câu trả lời đúng qua API local.
+
 ## Quy tắc
 
 - Đúng một câu trong PRACTICE hoặc MOCK_EXAM được 10 XP cho pet gắn với phiên lúc bắt đầu. Mỗi cặp phiên/câu hỏi chỉ nhận một lần, kể cả gửi lại hay nộp đồng thời.

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test:converter": "node scripts/converter-golden.test.mjs",
     "test:unit": "node scripts/converter-unit.test.mjs",
-    "test:pet": "node scripts/pet-progress.test.mjs"
+    "test:pet": "node scripts/pet-progress.test.mjs && node scripts/floating-pet.test.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
